@@ -574,6 +574,7 @@ interface Profile extends Meta {
     userTextShare: number;                 // 0..1, Anteil eigener Texte
     lowercaseUntilShift: boolean;
     font: 'default' | 'dyslexia';
+    theme?: 'forest' | 'ocean' | 'night';  // Begleiter-Welt, fehlt = 'forest'
   };
 }
 
@@ -812,7 +813,7 @@ Die Oberfläche zeigt eine Aufgabe pro Bildschirm, große Schrift und eine Tasta
 
 | Screen | Inhalt |
 | --- | --- |
-| Profilwahl | Avatare der Profile, "Neues Profil", "Fortschritt laden" (Zaubercode oder QR) |
+| Profilwahl | Avatare der Profile, "Neues Profil" mit Wahl des Begleiters, "Fortschritt laden" (Zaubercode oder QR) |
 | Weltkarte | Welten als Stationen, Lektionen als Punkte mit Sternen, nächste Lektion hervorgehoben, Knöpfe für Fit-Training und Aufwärmen |
 | Übung | Textzeile, virtuelle Tastatur, Hände, Fortschrittsbalken |
 | Ergebnis | Sterne, Tempo-Tier, Genauigkeit, schwächste Taste, "Nochmal" und "Weiter" |
@@ -839,10 +840,24 @@ Die Oberfläche zeigt eine Aufgabe pro Bildschirm, große Schrift und eine Tasta
 
 **Motivation**
 
-- Sterne je Lektion, Abzeichen je Welt, ein Maskottchen mit kurzen, wechselnden Kommentaren.
+- Sterne je Lektion, Abzeichen je Welt, ein Begleiter mit kurzen, wechselnden Kommentaren.
 - Tagesserie ohne Druck: ein Pausentag pro Woche zählt nicht als Abbruch, keine Verlustmeldungen.
 - Geister-Rennen (später): Das Kind tippt gegen die eigene Bestleistung, die als Geist mitläuft.
 - Pausenhinweis nach 15 Minuten am Stück.
+
+**Aussehen und Begleiter**
+
+| Aussehen | `data-theme` | Begleiter | Besonderheit |
+| --- | --- | --- | --- |
+| Waldlichtung | `forest` (Standard) | Flinn, Fuchs | Tastatur als Holzbrett, Flinn schaut über die Kante |
+| Korallenriff | `ocean` | Okti, Krake | Tasten als Kiesel, Oktis Arme halten die Tastatur |
+| Sternennacht | `night` | Uli, Eule | dunkel für den Abend, Uli sitzt auf einem Ast |
+
+- Das Kind wählt den Begleiter beim Anlegen des Profils; auf der Karte lässt er sich über "Begleiter" wechseln. Gespeichert in `Profile.settings.theme`.
+- Technisch: `<html data-theme="…">` folgt dem aktiven Profil. Theme-CSS und Grafiken liegen unter `src/ui/theme` und `src/ui/assets`; Komponenten bleiben unverändert und greifen über ihre Klassen.
+- Begleiter in drei Stimmungen: normal, jubelt (Erfolg), hoppla (null Sterne, aufmunternd). Tempo-Tiere erscheinen als Abzeichen.
+- Übungstext und Tasten bleiben in Atkinson Hyperlegible; Fingerfarben behalten in jedem Aussehen ihre Farbfamilie. `design/tools/check-contrast.mjs` prüft alle Aussehen (Text mindestens 7:1).
+- Spielmodi Ballwechsel, Tier-Kapelle und Wettlauf liegen als Design bereit (`src/ui/theme/games`), die Spiellogik folgt in Phase 4.
 
 **Barrierefreiheit**
 
@@ -900,6 +915,8 @@ tippdichfit/
       screens/                  Profilwahl, Weltkarte, Übung, Ergebnis, Statistik, Elternbereich
       components/               Tastatur, Hände, Textzeile, Sterne, Tempo-Tier
       binding/                  Store -> Preact (useStore)
+      theme/                    Tokens, gemeinsame Haut, Aussehen (forest, ocean, night), Spiel-CSS
+      assets/                   Begleiter, Tempo-Tiere, Deko, Schrift Grandstander
       i18n/de.json
     workers/import.worker.ts
     bootstrap.ts                Composition Root
@@ -980,8 +997,8 @@ Phase 1 ist bewusst klein: Sie beweist Engine, Kursaufbau und Architektur, bevor
 | Phase | Stand | Ort |
 | --- | --- | --- |
 | 1 Spielbarer Kern | umgesetzt | `main` |
-| 2 Kurs und adaptives Training | technisch umgesetzt: Welten 3 bis 6, Tasten- und Paarstatistik mit Fehlerarten (IndexedDB), didaktischer Selektor, Fit-Training, Aufwärmen, Wiederholungsplan, Statistik-Seite, eigene Texte (Einfügen, TXT), Offline-Betrieb (PWA), Lizenzdatei im Build | Branch `phase-2` |
-| 2 Design | offen, separater Branch | - |
+| 2 Kurs und adaptives Training | technisch umgesetzt: Welten 3 bis 6, Tasten- und Paarstatistik mit Fehlerarten (IndexedDB), didaktischer Selektor, Fit-Training, Aufwärmen, Wiederholungsplan, Statistik-Seite, eigene Texte (Einfügen, TXT), Offline-Betrieb (PWA), Lizenzdatei im Build | `main` |
+| 2 Design | eingebunden: drei Aussehen mit Begleiter (Waldlichtung, Korallenriff, Sternennacht), Wahl im Profil, Stimmungen, Tempo-Abzeichen; Spielmodi nur als Design | `main`, Quelle Branch `design/themes-und-spiele` |
 | Prüfpunkt 1 Praxistest mit Kindern | offen | - |
 | 3 und 4 | offen | - |
 
@@ -1005,7 +1022,7 @@ Die größten Risiken liegen bei Weblinks (CORS), beim Speicherverlust auf dem i
 
 - [x] Altersspanne der Zielgruppe festlegen (Annahme: 8 bis 12 Jahre).
 - [x] Nur Deutsch QWERTZ im ersten Wurf oder auch Schweiz und US?
-- [x] Thema **der** Welten, Maskottchen, Gestaltung: vorerst einheitlich mit Standard-Maskottchen, Design später.
+- [x] Thema **der** Welten, Maskottchen, Gestaltung: drei Aussehen mit je einem Begleiter, Wahl im Profil (umgesetzt, Abschnitt 11).
 - [x] Herkunft von Wortliste und Sätzen: gemeinfreie Quellen (entschieden).
 - [x] Standardanteil eigener Texte: 70 % (entschieden).
 - [x] Zieltempi und Sternschwellen mit Kindern im Praxistest kalibrieren.
