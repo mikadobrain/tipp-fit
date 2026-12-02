@@ -52,6 +52,7 @@ import {
   type Id,
   type LessonResult,
   type Profile,
+  type ProfileSettings,
   type Progress,
   type ThemeId,
 } from '../domain/progress/types';
@@ -248,6 +249,8 @@ export interface AppFacade {
   init(): Promise<void>;
   createProfile(name: string, avatar: string, theme?: ThemeId): Promise<void>;
   setTheme(theme: ThemeId): Promise<void>;
+  /** Markierung des aktuellen Buchstabens in der Tippzeile an- oder ausschalten. */
+  setHighlight(on: boolean): Promise<void>;
   selectProfile(id: Id): Promise<void>;
   removeProfile(id: Id): Promise<void>;
   showProfiles(): void;
@@ -605,6 +608,27 @@ export function createApp(deps: AppDeps): AppFacade {
     }));
   }
 
+  /** Einstellungen des aktiven Profils ändern, sofort anzeigen und speichern. */
+  async function saveSettings(patch: Partial<ProfileSettings>): Promise<void> {
+    const current = store.get().profile;
+    if (!current) return;
+    const profile: Profile = {
+      ...current,
+      updatedAt: now(),
+      settings: { ...current.settings, ...patch },
+    };
+    store.update((s) => ({
+      ...s,
+      profile,
+      profiles: s.profiles.map((p) => (p.id === profile.id ? profile : p)),
+    }));
+    try {
+      await deps.profiles.save(profile);
+    } catch (error) {
+      fail('Die Auswahl konnte nicht gespeichert werden.')(error);
+    }
+  }
+
   function trainingLessonIndex(): number {
     const { progress } = store.get();
     return progress ? highestUnlocked(course, progress) : 0;
@@ -644,23 +668,12 @@ export function createApp(deps: AppDeps): AppFacade {
     },
 
     async setTheme(theme) {
-      const current = store.get().profile;
-      if (!current || !THEMES.includes(theme)) return;
-      const profile: Profile = {
-        ...current,
-        updatedAt: now(),
-        settings: { ...current.settings, theme },
-      };
-      store.update((s) => ({
-        ...s,
-        profile,
-        profiles: s.profiles.map((p) => (p.id === profile.id ? profile : p)),
-      }));
-      try {
-        await deps.profiles.save(profile);
-      } catch (error) {
-        fail('Die Auswahl konnte nicht gespeichert werden.')(error);
-      }
+      if (!THEMES.includes(theme)) return;
+      await saveSettings({ theme });
+    },
+
+    async setHighlight(on) {
+      await saveSettings({ highlightCurrent: on });
     },
 
     async selectProfile(id) {

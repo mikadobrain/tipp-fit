@@ -1,5 +1,5 @@
 import { useEffect } from 'preact/hooks';
-import { themeOf, type AppFacade, type KeyInput } from '../application';
+import { highlightOf, themeOf, type AppFacade, type KeyInput } from '../application';
 import { useStore } from './binding';
 import { GameResultScreen, GameScreen, GamesScreen } from './screens/GameScreens';
 import { LessonScreen } from './screens/LessonScreen';
@@ -18,6 +18,7 @@ interface Props {
 export function App({ app, keyInput }: Props) {
   const state = useStore(app.store);
   const theme = themeOf(state.profile);
+  const highlight = highlightOf(state.profile);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -37,7 +38,7 @@ export function App({ app, keyInput }: Props) {
       {state.screen === 'profiles' && <ProfilesScreen app={app} state={state} />}
       {state.screen === 'map' && <MapScreen app={app} state={state} />}
       {state.screen === 'lesson' && state.lesson && (
-        <LessonScreen app={app} lesson={state.lesson} keyInput={keyInput} />
+        <LessonScreen app={app} lesson={state.lesson} keyInput={keyInput} highlight={highlight} />
       )}
       {state.screen === 'result' && state.result && (
         <ResultScreen app={app} result={state.result} theme={theme} />
@@ -52,7 +53,7 @@ export function App({ app, keyInput }: Props) {
       {state.screen === 'texts' && <TextsScreen app={app} state={state} />}
       {state.screen === 'games' && <GamesScreen app={app} state={state} />}
       {state.screen === 'game' && state.game && (
-        <GameScreen app={app} game={state.game} keyInput={keyInput} />
+        <GameScreen app={app} game={state.game} keyInput={keyInput} highlight={highlight} />
       )}
       {state.screen === 'game-result' && state.gameResult && (
         <GameResultScreen app={app} result={state.gameResult} />
