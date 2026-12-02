@@ -266,6 +266,7 @@ export interface AppFacade {
   backspace(t: number): void;
   capsLock(active: boolean): void;
   nextPhase(): void;
+  /** Bricht die laufende Übung ab und verwirft alle Daten daraus (Statistik, Ergebnis). */
   abortLesson(): void;
   retryLesson(): void;
   continueFromResult(): void;
@@ -307,6 +308,8 @@ export function createApp(deps: AppDeps): AppFacade {
   let persistenceRequested = false;
   /** Statistik des aktiven Profils; wird nach jeder Phase fortgeschrieben und gespeichert. */
   let keyStats: KeyStats | null = null;
+  /** Statistik beim Start der laufenden Übung; ein Abbruch stellt diesen Stand wieder her. */
+  let statsAtSessionStart: KeyStats | null = null;
   let ownSegments: TextSegment[] = [];
   const recentUnits: string[] = [];
 
@@ -380,6 +383,7 @@ export function createApp(deps: AppDeps): AppFacade {
     const playable = exercises.filter((e) => e.text.length > 0);
     const first = playable[0];
     if (!first) return null;
+    statsAtSessionStart = keyStats;
     return {
       mode,
       lessonIndex,
@@ -866,18 +870,8 @@ export function createApp(deps: AppDeps): AppFacade {
     },
 
     abortLesson() {
-      const { lesson, profile } = store.get();
-      // Bereits getippte Anschläge der laufenden Phase fließen trotzdem in die Statistik.
-      if (lesson && profile && lesson.engine.strokes.length > 0 && !lesson.phaseDone) {
-        keyStats = updateStats(
-          ensureStats(profile.id),
-          layout,
-          lesson.engine.target,
-          lesson.engine.strokes,
-          now(),
-        );
-      }
-      saveStats();
+      // Abbruch verwirft alles aus dieser Übung: auch schon fortgeschriebene Phasen zählen nicht.
+      if (store.get().lesson) keyStats = statsAtSessionStart;
       facade.showMap();
     },
 

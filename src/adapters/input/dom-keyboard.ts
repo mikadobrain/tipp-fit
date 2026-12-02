@@ -47,6 +47,11 @@ export function createDomKeyInput(target: Window = window): KeyInput {
           handlers.onBackspace(event.timeStamp);
           return;
         }
+        if (event.key === 'Escape' && handlers.onEscape) {
+          event.preventDefault();
+          handlers.onEscape();
+          return;
+        }
         if (IGNORED.has(event.key)) return;
         const char = event.key === 'Enter' ? '\n' : event.key;
         if ([...char].length !== 1) return; // Pfeiltasten, F-Tasten usw.

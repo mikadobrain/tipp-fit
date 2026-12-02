@@ -104,7 +104,7 @@ describe('Anwendung', () => {
         app.stroke(stroke(' ', (t += 300)));
         continue;
       }
-      app.stroke(stroke('ö', (t += 300))); // falsch
+      app.stroke(stroke('ö', t + 300)); // falsch
       app.stroke(stroke(lesson.engine.target[lesson.engine.pos] as string, (t += 300)));
     }
     expect(app.store.get().result?.stars).toBe(0);
@@ -328,5 +328,31 @@ describe('Anwendung', () => {
 
     await app.removeSource(app.store.get().sources[0]!.id);
     expect(app.store.get().sources).toHaveLength(0);
+  });
+  it('verwirft beim Abbruch alle Daten der laufenden Lektion', async () => {
+    const app = makeApp();
+    await app.init();
+    await app.createProfile('Lia', '🐸');
+    app.openStats();
+    const strokesBefore = app.store.get().stats?.strokes ?? 0;
+
+    app.startLesson(0);
+    let t = 0;
+    // erste Phase fertig tippen, dann in der zweiten ein paar Anschläge
+    while (!app.store.get().lesson!.phaseDone) {
+      const lesson = app.store.get().lesson!;
+      app.stroke(stroke(lesson.engine.target[lesson.engine.pos] as string, (t += 300)));
+    }
+    app.nextPhase();
+    const second = app.store.get().lesson!;
+    app.stroke(stroke(second.engine.target[0] as string, (t += 300)));
+    app.stroke(stroke('ö', t + 300));
+
+    app.abortLesson();
+    expect(app.store.get().screen).toBe('map');
+    expect(app.store.get().lesson).toBeNull();
+    expect(app.store.get().progress?.lessons[0]).toBeUndefined();
+    app.openStats();
+    expect(app.store.get().stats?.strokes ?? 0).toBe(strokesBefore);
   });
 });
