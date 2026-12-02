@@ -359,7 +359,7 @@ h2 {
 /* Lektion */
 .lesson-head {
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: auto 1fr auto auto auto;
   align-items: center;
   gap: 1rem;
 }
@@ -482,6 +482,20 @@ h2 {
 
 .textline.plain .ch.current.shake {
   color: var(--tl-error, var(--bad));
+}
+
+/*
+ * Feste Zeile: Text steht links, die Zeile springt nach dem letzten Zeichen weiter.
+ * Schrift so klein, dass eine volle Zeile (30 Zeichen plus Zeilenende) hineinpasst.
+ */
+.textline.fixed {
+  font-size: min(clamp(2rem, 5vw, 3.2rem), calc((100vw - 5rem) / 19));
+}
+
+.tl-fixed {
+  display: flex;
+  overflow: hidden;
+  white-space: pre;
 }
 
 .mark-toggle {

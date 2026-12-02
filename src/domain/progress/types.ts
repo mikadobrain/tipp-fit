@@ -28,6 +28,8 @@ export interface ProfileSettings {
   theme?: ThemeId;
   /** Aktuellen Buchstaben in der Tippzeile hervorheben. Fehlt = an. */
   highlightCurrent?: boolean;
+  /** Tippzeile läuft mit (aktuelles Zeichen in der Mitte). Aus: feste Zeile mit Umbruch. Fehlt = an. */
+  scrollLine?: boolean;
 }
 
 export function themeOf(profile: Pick<Profile, 'settings'> | null | undefined): ThemeId {
@@ -37,6 +39,10 @@ export function themeOf(profile: Pick<Profile, 'settings'> | null | undefined): 
 
 export function highlightOf(profile: Pick<Profile, 'settings'> | null | undefined): boolean {
   return profile?.settings.highlightCurrent !== false;
+}
+
+export function scrollLineOf(profile: Pick<Profile, 'settings'> | null | undefined): boolean {
+  return profile?.settings.scrollLine !== false;
 }
 
 export interface Profile extends Meta {

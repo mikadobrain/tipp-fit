@@ -32,7 +32,7 @@
       { "code": "KeyP", "base": "p", "shift": "P", "finger": "R5" },
       { "code": "BracketLeft", "base": "ü", "shift": "Ü", "finger": "R5" },
       { "code": "BracketRight", "base": "+", "shift": "*", "altgr": "~", "finger": "R5" },
-      { "code": "Enter", "label": "⏎", "width": 1.5 }
+      { "code": "Enter", "base": "\n", "label": "⏎", "finger": "R5", "width": 1.5 }
     ],
     [
       { "code": "CapsLock", "label": "⇪", "width": 1.75 },

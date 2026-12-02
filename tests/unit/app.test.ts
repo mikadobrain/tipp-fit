@@ -9,18 +9,30 @@ import {
   createLocalProfileRepository,
   createLocalProgressRepository,
 } from '../../src/adapters/storage-local/local-repositories';
-import { createApp, highlightOf, themeOf, type AppFacade } from '../../src/application';
+import {
+  createApp,
+  highlightOf,
+  scrollLineOf,
+  themeOf,
+  wrapLines,
+  type AppFacade,
+} from '../../src/application';
 import { decodeProgressCode } from '../../src/domain/codec/progress-code';
 import { course, layout, memoryStorage, sentences, stroke, words } from '../helpers';
 
 let dbCounter = 0;
 
-function makeApp(storage = memoryStorage(), initialCode: string | null = null, dbName?: string) {
+function makeApp(
+  storage = memoryStorage(),
+  initialCode: string | null = null,
+  dbName?: string,
+  appCourse = course,
+) {
   let t = 1_000_000;
   let r = 7;
   const db = openTippFitDb(dbName ?? `test-${dbCounter++}`);
   return createApp({
-    course,
+    course: appCourse,
     layout,
     words,
     sentences,
@@ -163,6 +175,42 @@ describe('Anwendung', () => {
     expect(byName).toEqual({ Mia: false, Ben: true });
     expect(highlightOf({ settings: { errorMode: 'block', sound: false } })).toBe(true);
     expect(highlightOf(null)).toBe(true);
+  });
+
+  it('merkt sich die mitlaufende Zeile je Profil, Standard ist an', async () => {
+    const storage = memoryStorage();
+    const app = makeApp(storage);
+    await app.init();
+    await app.createProfile('Mia', '🦊');
+    expect(scrollLineOf(app.store.get().profile)).toBe(true);
+    await app.setScrollLine(false);
+    const restarted = makeApp(storage);
+    await restarted.init();
+    expect(scrollLineOf(restarted.store.get().profiles[0])).toBe(false);
+    expect(scrollLineOf(null)).toBe(true);
+  });
+
+  it('verlangt ohne bekannte Enter-Taste kein Enter am Zeilenende', async () => {
+    const app = makeApp(memoryStorage());
+    await app.init();
+    await app.createProfile('Mia', '🦊');
+    await app.setScrollLine(false);
+    app.startLesson(0);
+    expect(app.store.get().lesson?.engine.target).not.toContain('\n');
+  });
+
+  it('verlangt bei fester Zeile Enter am Zeilenende, sobald Enter bekannt ist', async () => {
+    const withEnter = structuredClone(course);
+    withEnter.worlds[0]!.lessons[0]!.newKeys.push('\n');
+    const app = makeApp(memoryStorage(), null, undefined, withEnter);
+    await app.init();
+    await app.createProfile('Mia', '🦊');
+    await app.setScrollLine(false);
+    app.startLesson(0);
+    const target = app.store.get().lesson!.engine.target;
+    const lines = wrapLines(target);
+    if (lines.length > 1) expect(target).toContain('\n');
+    for (const l of lines.slice(0, -1)) expect(target[l.end - 1]).not.toBe(' ');
   });
 
   it('schaltet Spiele nach der ersten Lektion frei und merkt sich das Tempo', async () => {

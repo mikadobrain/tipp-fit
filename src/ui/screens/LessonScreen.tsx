@@ -17,15 +17,18 @@ interface Props {
   keyInput: KeyInput;
   /** Aktuellen Buchstaben in der Tippzeile hervorheben (Einstellung im Profil). */
   highlight: boolean;
+  /** Tippzeile läuft mit (Einstellung im Profil). */
+  scroll: boolean;
 }
 
 function keyName(char: string): string {
   if (char === ' ') return 'Leertaste';
+  if (char === '\n') return 'Enter';
   if (char === '⇧') return 'Umschalttaste';
   return char.length === 1 && char.toUpperCase().length === 1 ? char.toUpperCase() : char;
 }
 
-export function LessonScreen({ app, lesson, keyInput, highlight }: Props) {
+export function LessonScreen({ app, lesson, keyInput, highlight, scroll }: Props) {
   // Abbruch nur nach Nachfrage: Esc öffnet sie, ein zweites Esc bestätigt, jede andere Taste tippt weiter.
   const [confirming, setConfirming] = useState(false);
   const confirmingRef = useRef(false);
@@ -118,6 +121,19 @@ export function LessonScreen({ app, lesson, keyInput, highlight }: Props) {
           <span class="switch" aria-hidden="true" />
           Markierung
         </button>
+        <button
+          class="mark-toggle"
+          role="switch"
+          aria-checked={scroll}
+          title="Zeile läuft beim Tippen mit"
+          onClick={(e) => {
+            e.currentTarget.blur();
+            void app.setScrollLine(!scroll);
+          }}
+        >
+          <span class="switch" aria-hidden="true" />
+          Mitlaufen
+        </button>
       </header>
 
       <section class="exercise">
@@ -129,6 +145,7 @@ export function LessonScreen({ app, lesson, keyInput, highlight }: Props) {
           errorPositions={engine.errorPositions}
           tick={engine.strokes.length}
           highlight={highlight}
+          scroll={scroll}
         />
         <div class="bar" role="progressbar" aria-valuenow={Math.round(progress * 100)}>
           <span style={{ width: `${progress * 100}%` }} />

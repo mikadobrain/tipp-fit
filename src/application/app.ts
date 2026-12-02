@@ -74,6 +74,7 @@ import {
   segmentWordList,
   type TextSegment,
 } from '../domain/text/segments';
+import { withReturns } from '../domain/text/lines';
 import { sourceAppliesTo, TEXT_SOURCE_SCHEMA, type TextSource } from '../domain/text/sources';
 import {
   buildFreePlan,
@@ -251,6 +252,8 @@ export interface AppFacade {
   setTheme(theme: ThemeId): Promise<void>;
   /** Markierung des aktuellen Buchstabens in der Tippzeile an- oder ausschalten. */
   setHighlight(on: boolean): Promise<void>;
+  /** Mitlaufende Tippzeile an- oder ausschalten. Aus: feste Zeile, ggf. mit Enter am Zeilenende. */
+  setScrollLine(on: boolean): Promise<void>;
   selectProfile(id: Id): Promise<void>;
   removeProfile(id: Id): Promise<void>;
   showProfiles(): void;
@@ -392,7 +395,10 @@ export function createApp(deps: AppDeps): AppFacade {
       targets: [],
       exercises: playable,
       phaseIndex: 0,
-      engine: createEngine(first.text, profile.settings.errorMode),
+      engine: createEngine(
+        targetText(first.text, profile, lessonIndex),
+        profile.settings.errorMode,
+      ),
       phaseDone: false,
       lastError: null,
       capsLock: false,
@@ -612,6 +618,15 @@ export function createApp(deps: AppDeps): AppFacade {
     }));
   }
 
+  /**
+   * Text, den die Engine erwartet: Bei fester Zeile und bekannter Enter-Taste
+   * steht am Zeilenende Enter statt Leerzeichen.
+   */
+  function targetText(text: string, profile: Profile, lessonIndex: number): string {
+    if (profile.settings.scrollLine !== false) return text;
+    return allowedKeys(course, lessonIndex).has('\n') ? withReturns(text) : text;
+  }
+
   /** Einstellungen des aktiven Profils ändern, sofort anzeigen und speichern. */
   async function saveSettings(patch: Partial<ProfileSettings>): Promise<void> {
     const current = store.get().profile;
@@ -678,6 +693,10 @@ export function createApp(deps: AppDeps): AppFacade {
 
     async setHighlight(on) {
       await saveSettings({ highlightCurrent: on });
+    },
+
+    async setScrollLine(on) {
+      await saveSettings({ scrollLine: on });
     },
 
     async selectProfile(id) {
@@ -793,7 +812,8 @@ export function createApp(deps: AppDeps): AppFacade {
         if (stroke.char === ' ' || stroke.char === '\n') facade.nextPhase();
         return;
       }
-      if (stroke.char === '\n') return;
+      // Enter zählt nur, wo der Text es verlangt (feste Zeile mit Enter am Zeilenende).
+      if (stroke.char === '\n' && lesson.engine.target[lesson.engine.pos] !== '\n') return;
 
       const [engine, effects] = reduce(lesson.engine, { type: 'stroke', stroke });
       const error = effects.find((e) => e.type === 'error');
@@ -839,7 +859,10 @@ export function createApp(deps: AppDeps): AppFacade {
         lesson: {
           ...lesson,
           phaseIndex,
-          engine: createEngine(exercise.text, profile.settings.errorMode),
+          engine: createEngine(
+            targetText(exercise.text, profile, lesson.lessonIndex),
+            profile.settings.errorMode,
+          ),
           phaseDone: false,
           lastError: null,
         },
