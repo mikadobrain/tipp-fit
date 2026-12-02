@@ -30,6 +30,7 @@ export function LessonScreen({ app, lesson, keyInput }: Props) {
         onStroke: (stroke) => app.stroke(stroke),
         onBackspace: (t) => app.backspace(t),
         onCapsLock: (active) => app.capsLock(active),
+        onEscape: () => app.abortLesson(),
       }),
     [app, keyInput],
   );
@@ -52,8 +53,12 @@ export function LessonScreen({ app, lesson, keyInput }: Props) {
   return (
     <main class="screen lesson">
       <header class="lesson-head">
-        <button class="link" onClick={() => app.abortLesson()}>
-          ← Karte
+        <button
+          class="link"
+          onClick={() => app.abortLesson()}
+          title="Abbrechen (Esc). Diese Runde zählt dann nicht."
+        >
+          ✕ Abbrechen
         </button>
         <div class="lesson-title">
           {lesson.worldName && <span class="world-name">{lesson.worldName}</span>}
