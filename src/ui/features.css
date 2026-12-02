@@ -266,3 +266,23 @@ textarea {
 .game-screen .exercise {
   margin: 0;
 }
+
+/* Fußzeile mit Impressum und Datenschutz, auf jedem Bildschirm erreichbar */
+.site-footer {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1.4rem;
+  margin-top: 2.5rem;
+  font-size: 0.9rem;
+}
+
+.site-footer a {
+  color: var(--muted);
+}
+
+.site-footer a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}

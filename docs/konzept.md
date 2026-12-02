@@ -902,6 +902,8 @@ tippdichfit/
     corpus/blocklist.de.json
   scripts/                      Build-Skripte: Korpus aufbereiten, Buchstabenpaare zählen, minLesson berechnen
   public/                       Fonts, Icons, Manifest
+  impressum.html                Impressum, eigene Seite ohne JavaScript
+  datenschutz.html              Datenschutzerklärung, eigene Seite ohne JavaScript
   src/
     domain/
       course/                   Kurs-, Lektions-, Layout-Typen, Freischaltlogik
@@ -938,6 +940,7 @@ tippdichfit/
       theme/                    Tokens, gemeinsame Haut, Aussehen (forest, ocean, night), Spiel-CSS
       assets/                   Begleiter, Tempo-Tiere, Deko, Schrift Grandstander
       i18n/de.json
+    legal/                      CSS der Rechtsseiten
     workers/import.worker.ts
     bootstrap.ts                Composition Root
     main.ts
@@ -992,6 +995,7 @@ Der Fachkern wird fast vollständig per Unit- und Property-Tests abgesichert; Co
 - TypeScript strict, ESLint, Prettier.
 - Repo mikadobrain/tipp-fit; GitHub Actions prüft Lint, Typecheck, Format, Architektur, Tests und Build. Deployment über die Git-Integration von Cloudflare Pages (Build npm run build, Ausgabe dist). Lokal testen mit Docker Compose (dev, check, preview).
 - Lighthouse-Prüfung im CI für PWA, Barrierefreiheit und Performance.
+- Impressum und Datenschutz liegen als eigene Seiten ohne JavaScript neben der App (zusätzliche Vite-Einstiege `impressum.html` und `datenschutz.html`). Die Fußzeile jeder Ansicht verlinkt sie, der Service Worker leitet sie nicht auf die App um.
 - Semantische Versionen für App, Kurs und Datenformat getrennt.
 
 ## 14. Umsetzungsphasen

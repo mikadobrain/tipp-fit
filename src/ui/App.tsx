@@ -57,6 +57,10 @@ export function App({ app, keyInput }: Props) {
       {state.screen === 'game-result' && state.gameResult && (
         <GameResultScreen app={app} result={state.gameResult} />
       )}
+      <footer class="site-footer">
+        <a href="/impressum.html">Impressum</a>
+        <a href="/datenschutz.html">Datenschutz</a>
+      </footer>
     </div>
   );
 }
