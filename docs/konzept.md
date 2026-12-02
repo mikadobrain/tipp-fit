@@ -593,6 +593,7 @@ interface Profile extends Meta {
     lowercaseUntilShift: boolean;
     font: 'default' | 'dyslexia';
     theme?: 'forest' | 'ocean' | 'night';  // Begleiter-Welt, fehlt = 'forest'
+    highlightCurrent?: boolean;            // aktuellen Buchstaben hervorheben, fehlt = true
   };
 }
 
@@ -874,6 +875,7 @@ Die Oberfläche zeigt eine Aufgabe pro Bildschirm, große Schrift und eine Tasta
 
 - Die Wahl der Welt ist der erste Schritt beim Anlegen des Profils, die ganze Seite zeigt sie sofort als Vorschau; auf der Karte lässt er sich über "Begleiter" wechseln. Gespeichert in `Profile.settings.theme`.
 - Technisch: `<html data-theme="…">` folgt dem aktiven Profil. Theme-CSS und Grafiken liegen unter `src/ui/theme` und `src/ui/assets`; Komponenten bleiben unverändert und greifen über ihre Klassen.
+- Tippzeile: Der Schalter "Markierung" im Kopf der Übung blendet die Hervorhebung des aktuellen Buchstabens aus. Dann ist nur das Getippte grau, der Rest in Textfarbe, ohne Rahmen oder Unterstreichung; bei einem Fehler wackelt der Buchstabe und wird rot. Gilt je Profil, auch im Wettlauf. Gespeichert in `Profile.settings.highlightCurrent`, fehlt = an.
 - Begleiter in drei Stimmungen: normal, jubelt (Erfolg), hoppla (null Sterne, aufmunternd). Tempo-Tiere erscheinen als Abzeichen.
 - Übungstext und Tasten bleiben in Atkinson Hyperlegible; Fingerfarben behalten in jedem Aussehen ihre Farbfamilie. `design/tools/check-contrast.mjs` prüft alle Aussehen (Text mindestens 7:1).
 - Spielmodi Ballwechsel, Tier-Kapelle und Wettlauf nutzen das Design (`src/ui/theme/games`), Regeln in Abschnitt 5 (Spielmodi).
