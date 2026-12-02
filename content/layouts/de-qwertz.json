@@ -1,0 +1,70 @@
+{
+  "id": "de-qwertz",
+  "name": "Deutsch (QWERTZ)",
+  "rows": [
+    [
+      { "code": "Backquote", "base": "^", "shift": "°", "finger": "L5" },
+      { "code": "Digit1", "base": "1", "shift": "!", "finger": "L5" },
+      { "code": "Digit2", "base": "2", "shift": "\"", "altgr": "²", "finger": "L4" },
+      { "code": "Digit3", "base": "3", "shift": "§", "altgr": "³", "finger": "L3" },
+      { "code": "Digit4", "base": "4", "shift": "$", "finger": "L2" },
+      { "code": "Digit5", "base": "5", "shift": "%", "finger": "L2" },
+      { "code": "Digit6", "base": "6", "shift": "&", "finger": "R2" },
+      { "code": "Digit7", "base": "7", "shift": "/", "altgr": "{", "finger": "R2" },
+      { "code": "Digit8", "base": "8", "shift": "(", "altgr": "[", "finger": "R3" },
+      { "code": "Digit9", "base": "9", "shift": ")", "altgr": "]", "finger": "R4" },
+      { "code": "Digit0", "base": "0", "shift": "=", "altgr": "}", "finger": "R5" },
+      { "code": "Minus", "base": "ß", "shift": "?", "altgr": "\\", "finger": "R5" },
+      { "code": "Equal", "base": "´", "shift": "`", "finger": "R5" },
+      { "code": "Backspace", "label": "⌫", "width": 2 }
+    ],
+    [
+      { "code": "Tab", "label": "Tab", "width": 1.5 },
+      { "code": "KeyQ", "base": "q", "shift": "Q", "altgr": "@", "finger": "L5" },
+      { "code": "KeyW", "base": "w", "shift": "W", "finger": "L4" },
+      { "code": "KeyE", "base": "e", "shift": "E", "altgr": "€", "finger": "L3" },
+      { "code": "KeyR", "base": "r", "shift": "R", "finger": "L2" },
+      { "code": "KeyT", "base": "t", "shift": "T", "finger": "L2" },
+      { "code": "KeyY", "base": "z", "shift": "Z", "finger": "R2" },
+      { "code": "KeyU", "base": "u", "shift": "U", "finger": "R2" },
+      { "code": "KeyI", "base": "i", "shift": "I", "finger": "R3" },
+      { "code": "KeyO", "base": "o", "shift": "O", "finger": "R4" },
+      { "code": "KeyP", "base": "p", "shift": "P", "finger": "R5" },
+      { "code": "BracketLeft", "base": "ü", "shift": "Ü", "finger": "R5" },
+      { "code": "BracketRight", "base": "+", "shift": "*", "altgr": "~", "finger": "R5" },
+      { "code": "Enter", "label": "⏎", "width": 1.5 }
+    ],
+    [
+      { "code": "CapsLock", "label": "⇪", "width": 1.75 },
+      { "code": "KeyA", "base": "a", "shift": "A", "finger": "L5", "home": true },
+      { "code": "KeyS", "base": "s", "shift": "S", "finger": "L4", "home": true },
+      { "code": "KeyD", "base": "d", "shift": "D", "finger": "L3", "home": true },
+      { "code": "KeyF", "base": "f", "shift": "F", "finger": "L2", "home": true, "bump": true },
+      { "code": "KeyG", "base": "g", "shift": "G", "finger": "L2" },
+      { "code": "KeyH", "base": "h", "shift": "H", "finger": "R2" },
+      { "code": "KeyJ", "base": "j", "shift": "J", "finger": "R2", "home": true, "bump": true },
+      { "code": "KeyK", "base": "k", "shift": "K", "finger": "R3", "home": true },
+      { "code": "KeyL", "base": "l", "shift": "L", "finger": "R4", "home": true },
+      { "code": "Semicolon", "base": "ö", "shift": "Ö", "finger": "R5", "home": true },
+      { "code": "Quote", "base": "ä", "shift": "Ä", "finger": "R5" },
+      { "code": "Backslash", "base": "#", "shift": "'", "finger": "R5" },
+      { "code": "Enter2", "label": "", "width": 1.25 }
+    ],
+    [
+      { "code": "ShiftLeft", "label": "⇧", "width": 1.25, "finger": "L5" },
+      { "code": "IntlBackslash", "base": "<", "shift": ">", "altgr": "|", "finger": "L5" },
+      { "code": "KeyZ", "base": "y", "shift": "Y", "finger": "L5" },
+      { "code": "KeyX", "base": "x", "shift": "X", "finger": "L4" },
+      { "code": "KeyC", "base": "c", "shift": "C", "finger": "L3" },
+      { "code": "KeyV", "base": "v", "shift": "V", "finger": "L2" },
+      { "code": "KeyB", "base": "b", "shift": "B", "finger": "L2" },
+      { "code": "KeyN", "base": "n", "shift": "N", "finger": "R2" },
+      { "code": "KeyM", "base": "m", "shift": "M", "altgr": "µ", "finger": "R2" },
+      { "code": "Comma", "base": ",", "shift": ";", "finger": "R3" },
+      { "code": "Period", "base": ".", "shift": ":", "finger": "R4" },
+      { "code": "Slash", "base": "-", "shift": "_", "finger": "R5" },
+      { "code": "ShiftRight", "label": "⇧", "width": 2.75, "finger": "R5" }
+    ],
+    [{ "code": "Space", "base": " ", "label": "", "width": 6.25, "finger": "T" }]
+  ]
+}

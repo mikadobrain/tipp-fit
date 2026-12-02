@@ -1,0 +1,33 @@
+# Lokale Entwicklung und Tests mit Docker
+#   docker compose up dev                     -> http://localhost:5173 (Hot Reload)
+#   docker compose run --rm check             -> Typecheck, Lint, Format, Architektur, Tests
+#   docker compose --profile preview up preview -> http://localhost:4173 (Produktionsbuild)
+services:
+  dev:
+    build:
+      context: .
+      target: dev
+    ports:
+      - '5173:5173'
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      CHOKIDAR_USEPOLLING: '1'
+
+  check:
+    build:
+      context: .
+      target: check
+    volumes:
+      - .:/app
+      - /app/node_modules
+    profiles: ['tools']
+
+  preview:
+    build:
+      context: .
+      target: preview
+    ports:
+      - '4173:4173'
+    profiles: ['preview']

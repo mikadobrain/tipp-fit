@@ -1,0 +1,98 @@
+{
+  "id": "de-kids",
+  "version": 1,
+  "layoutId": "de-qwertz",
+  "stars": [
+    { "minAccuracy": 0.9, "speedFactor": 0 },
+    { "minAccuracy": 0.95, "speedFactor": 1.0 },
+    { "minAccuracy": 0.98, "speedFactor": 1.25 }
+  ],
+  "lengths": { "drill": 25, "mix": 30, "pseudo": 30, "words": 40, "test": 60, "boss": 120 },
+  "newKeyWeight": 2,
+  "minWords": 8,
+  "shiftLessonIndex": 12,
+  "worlds": [
+    {
+      "id": "w1",
+      "name": "Grundreihen-Insel",
+      "targetCpm": 30,
+      "lessons": [
+        {
+          "id": "w1-l1",
+          "index": 0,
+          "newKeys": ["f", "j", " "],
+          "phases": ["intro", "drill", "mix", "test"]
+        },
+        {
+          "id": "w1-l2",
+          "index": 1,
+          "newKeys": ["d", "k"],
+          "phases": ["intro", "drill", "mix", "test"]
+        },
+        {
+          "id": "w1-l3",
+          "index": 2,
+          "newKeys": ["s", "l"],
+          "phases": ["intro", "drill", "mix", "test"]
+        },
+        {
+          "id": "w1-l4",
+          "index": 3,
+          "newKeys": ["a", "ö"],
+          "phases": ["intro", "drill", "mix", "pseudo", "words", "test"]
+        },
+        {
+          "id": "w1-l5",
+          "index": 4,
+          "newKeys": ["g", "h"],
+          "phases": ["intro", "drill", "mix", "pseudo", "words", "test"]
+        },
+        {
+          "id": "w1-boss",
+          "index": 5,
+          "newKeys": [],
+          "boss": true,
+          "phases": ["mix", "words", "test"]
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "name": "Bergpfad",
+      "targetCpm": 40,
+      "lessons": [
+        {
+          "id": "w2-l1",
+          "index": 6,
+          "newKeys": ["e", "i"],
+          "phases": ["intro", "drill", "mix", "pseudo", "words", "test"]
+        },
+        {
+          "id": "w2-l2",
+          "index": 7,
+          "newKeys": ["n"],
+          "phases": ["intro", "drill", "mix", "pseudo", "words", "test"]
+        },
+        {
+          "id": "w2-l3",
+          "index": 8,
+          "newKeys": ["r", "u"],
+          "phases": ["intro", "drill", "mix", "pseudo", "words", "test"]
+        },
+        {
+          "id": "w2-l4",
+          "index": 9,
+          "newKeys": ["t", "z"],
+          "phases": ["intro", "drill", "mix", "pseudo", "words", "test"]
+        },
+        {
+          "id": "w2-l5",
+          "index": 10,
+          "newKeys": ["w", "o"],
+          "phases": ["intro", "drill", "mix", "pseudo", "words", "test"]
+        },
+        { "id": "w2-boss", "index": 11, "newKeys": [], "boss": true, "phases": ["words", "test"] }
+      ]
+    }
+  ]
+}

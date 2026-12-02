@@ -1,0 +1,49 @@
+import type { Stars } from '../scoring/scoring';
+
+/** ULID: zeitlich sortierbar, ohne Server erzeugbar. */
+export type Id = string;
+
+/** Metadaten für Migrationen und spätere Synchronisation (Konzept, Abschnitt 8 und 10). */
+export interface Meta {
+  id: Id;
+  schema: number;
+  updatedAt: number;
+  deviceId: string;
+  /** Tombstone statt physischem Löschen. */
+  deletedAt?: number;
+}
+
+export type ProfileMode = 'kid' | 'adult';
+
+export interface ProfileSettings {
+  errorMode: 'block' | 'flow';
+  sound: boolean;
+}
+
+export interface Profile extends Meta {
+  name: string;
+  avatar: string;
+  mode: ProfileMode;
+  layoutId: string;
+  settings: ProfileSettings;
+}
+
+export interface LessonResult {
+  lessonIndex: number;
+  stars: Stars;
+  bestAccuracy: number;
+  bestCpm: number;
+  attempts: number;
+  lastPlayedAt: number;
+}
+
+export interface Progress extends Meta {
+  profileId: Id;
+  courseId: string;
+  courseVersion: number;
+  /** Schlüssel = stabiler Lektionsindex. */
+  lessons: Record<number, LessonResult>;
+}
+
+export const PROFILE_SCHEMA = 1;
+export const PROGRESS_SCHEMA = 1;
