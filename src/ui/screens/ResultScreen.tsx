@@ -1,40 +1,29 @@
-import type { AppFacade, ResultView } from '../../application';
-import { MASCOT } from '../avatars';
+import type { AppFacade, ResultView, ThemeId } from '../../application';
+import { COMPANIONS } from '../companions';
 import { Stars } from '../components/Stars';
+import { TempoBadge } from '../components/TempoBadge';
 
 interface Props {
   app: AppFacade;
   result: ResultView;
+  theme: ThemeId;
 }
 
-const ANIMAL_ICONS: Record<ResultView['animal']['id'], string> = {
-  snail: '🐌',
-  turtle: '🐢',
-  rabbit: '🐇',
-  horse: '🐎',
-  cheetah: '🐆',
-};
-
-function praise(result: ResultView): string {
+function praise(result: ResultView, theme: ThemeId): string {
   if (result.stars === 0)
     return 'Fast! Schau genau hin und tippe ruhig. Genauigkeit ist wichtiger als Tempo.';
   if (result.stars > result.previousStars) return 'Neuer Rekord für diese Lektion!';
-  if (result.stars === 3) return 'Perfekt!';
+  if (result.stars === 3) return COMPANIONS[theme].cheer;
   return 'Gut gemacht!';
 }
 
-export function ResultScreen({ app, result }: Props) {
+export function ResultScreen({ app, result, theme }: Props) {
   const accuracy = Math.round(result.accuracy * 100);
   return (
     <main class="screen result">
-      <div class="card result-card">
+      <div class="card result-card" data-mood={result.stars === 0 ? 'oops' : 'cheer'}>
         <Stars count={result.stars} size="large" />
-        <p class="mascot-line">
-          <span class="mascot" aria-hidden="true">
-            {MASCOT}
-          </span>
-          {praise(result)}
-        </p>
+        <p class="praise">{praise(result, theme)}</p>
         <dl class="facts">
           <div>
             <dt>Genauigkeit</dt>
@@ -42,9 +31,12 @@ export function ResultScreen({ app, result }: Props) {
           </div>
           <div>
             <dt>Tempo</dt>
-            <dd>
-              <span aria-hidden="true">{ANIMAL_ICONS[result.animal.id]}</span> {result.animal.name}
-              <small> ({result.cpm} Anschläge pro Minute)</small>
+            <dd class="tempo">
+              <TempoBadge animal={result.animal.id} />
+              <span>
+                {result.animal.name}
+                <small> ({result.cpm} Anschläge pro Minute)</small>
+              </span>
             </dd>
           </div>
           {result.weakestKey !== null && (

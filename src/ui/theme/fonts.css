@@ -1,0 +1,20 @@
+/*
+ * Anzeigeschrift "Grandstander" (SIL OFL 1.1, Lizenz in assets/fonts) für Überschriften,
+ * Sprechblasen und Spiel-Anzeigen. Übungstext und Tastatur bleiben bei Atkinson Hyperlegible.
+ * Selbst gehostet, damit die CSP (font-src 'self') greift.
+ */
+@font-face {
+  font-family: 'Grandstander';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../assets/fonts/grandstander-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Grandstander';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url('../assets/fonts/grandstander-latin-800-normal.woff2') format('woff2');
+}

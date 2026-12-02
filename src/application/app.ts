@@ -26,12 +26,15 @@ import {
   starsOf,
 } from '../domain/progress/progress';
 import {
+  DEFAULT_THEME,
   PROFILE_SCHEMA,
   PROGRESS_SCHEMA,
+  THEMES,
   type Id,
   type LessonResult,
   type Profile,
   type Progress,
+  type ThemeId,
 } from '../domain/progress/types';
 import { makeUlid } from '../domain/progress/ulid';
 import { sfc32 } from '../domain/random/random';
@@ -184,7 +187,8 @@ export interface AppState {
   notice: string | null;
 }
 
-export type ImportTarget = { newProfile: { name: string; avatar: string } } | { profileId: Id };
+export type ImportTarget =
+  { newProfile: { name: string; avatar: string; theme?: ThemeId } } | { profileId: Id };
 export type ImportResult = { ok: true } | { ok: false; error: DecodeError };
 export type TextImportResult =
   | { ok: true; words: number; sentences: number }
@@ -195,7 +199,8 @@ export interface AppFacade {
   readonly course: Course;
   readonly layout: KeyboardLayout;
   init(): Promise<void>;
-  createProfile(name: string, avatar: string): Promise<void>;
+  createProfile(name: string, avatar: string, theme?: ThemeId): Promise<void>;
+  setTheme(theme: ThemeId): Promise<void>;
   selectProfile(id: Id): Promise<void>;
   removeProfile(id: Id): Promise<void>;
   showProfiles(): void;
@@ -489,19 +494,39 @@ export function createApp(deps: AppDeps): AppFacade {
       store.update((s) => ({ ...s, screen: 'profiles' }));
     },
 
-    async createProfile(name, avatar) {
+    async createProfile(name, avatar, theme = DEFAULT_THEME) {
       const profile: Profile = {
         ...meta(PROFILE_SCHEMA),
         name: name.trim() || 'Ich',
         avatar,
         mode: 'kid',
         layoutId: layout.id,
-        settings: { errorMode: 'block', sound: false },
+        settings: { errorMode: 'block', sound: false, theme },
       };
       await deps.profiles.save(profile);
       await deps.progress.save(emptyProgress(profile.id));
       await refreshProfiles();
       await activate(profile);
+    },
+
+    async setTheme(theme) {
+      const current = store.get().profile;
+      if (!current || !THEMES.includes(theme)) return;
+      const profile: Profile = {
+        ...current,
+        updatedAt: now(),
+        settings: { ...current.settings, theme },
+      };
+      store.update((s) => ({
+        ...s,
+        profile,
+        profiles: s.profiles.map((p) => (p.id === profile.id ? profile : p)),
+      }));
+      try {
+        await deps.profiles.save(profile);
+      } catch (error) {
+        fail('Die Auswahl konnte nicht gespeichert werden.')(error);
+      }
     },
 
     async selectProfile(id) {
@@ -790,7 +815,11 @@ export function createApp(deps: AppDeps): AppFacade {
 
       let profileId: Id;
       if ('newProfile' in target) {
-        await facade.createProfile(target.newProfile.name, target.newProfile.avatar);
+        await facade.createProfile(
+          target.newProfile.name,
+          target.newProfile.avatar,
+          target.newProfile.theme,
+        );
         const created = store.get().profile;
         if (!created) return { ok: false, error: 'version' };
         profileId = created.id;

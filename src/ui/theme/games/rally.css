@@ -1,0 +1,185 @@
+/*
+ * Spiel "Ballwechsel": Buchstaben fliegen als Bälle von rechts heran. Wer die passende
+ * Taste drückt, solange der Ball in der Schlagzone ist, schlägt ihn zurück.
+ *
+ * Custom Properties (setzt die Technik):
+ *   .rally-court   --zone-x  Mitte der Schlagzone, 0 bis 1 (Standard 0.25)
+ *                  --window  Breite der Zone, 0 bis 1; entspricht dem Zeitfenster beim aktuellen Tempo
+ *   .rally-ball    --x       Position des Balls, 0 (links) bis 1 (rechts)
+ * Zustände (Klassen):
+ *   .rally-ball    .is-queued (wartet), .is-active (nächster Ball), .is-returned (getroffen,
+ *                  fliegt zurück), .is-missed (verpasst, rollt aus)
+ *   .rally-racket  .is-swing (Schlagbewegung)
+ */
+
+.rally-court {
+  --zone-x: 0.25;
+  --window: 0.12;
+  --lane-y: 52%;
+  height: 17rem;
+  background:
+    linear-gradient(transparent 70%, var(--field-edge) 70% 72%, var(--field) 72%), var(--card);
+}
+
+/* Netz in der Mitte */
+.rally-court::before {
+  content: '';
+  position: absolute;
+  left: 58%;
+  bottom: 28%;
+  width: 6px;
+  height: 22%;
+  border-radius: 3px 3px 0 0;
+  background: repeating-linear-gradient(var(--muted) 0 4px, transparent 4px 8px);
+  opacity: 0.55;
+}
+
+/* Spielfeldlinie */
+.rally-court::after {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 14%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--card);
+  opacity: 0.8;
+}
+
+.rally-player {
+  position: absolute;
+  left: 2%;
+  bottom: 18%;
+  width: 9rem;
+  height: 9rem;
+  z-index: 1;
+}
+
+.rally-player .mascot-figure {
+  --mascot-size: 9rem;
+}
+
+.rally-racket {
+  position: absolute;
+  left: 4.8rem;
+  top: 2.75rem;
+  width: 2.6rem;
+  height: 5.5rem;
+  background: url('../../assets/games/racket.svg') no-repeat center / contain;
+  transform-origin: 50% 92%;
+  transform: rotate(-12deg);
+  transition: transform 0.12s ease-out;
+}
+
+.rally-racket.is-swing {
+  transform: rotate(58deg);
+}
+
+/* Schlagzone: außen "gut", innen "perfekt" */
+.rally-window {
+  position: absolute;
+  top: 12%;
+  bottom: 28%;
+  left: calc((var(--zone-x) - var(--window) / 2) * 100%);
+  width: calc(var(--window) * 100%);
+  border-radius: 1.2rem;
+  background: color-mix(in srgb, var(--good) 16%, transparent);
+  border: 3px dashed color-mix(in srgb, var(--good) 70%, transparent);
+}
+
+.rally-window-core {
+  position: absolute;
+  inset: 0 34%;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--good) 20%, transparent);
+}
+
+/* Ball mit Buchstabe: groß, dunkle Schrift auf hellem Gelbgrün, immer lesbar */
+.rally-ball {
+  --size: 4.4rem;
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--lane-y) - var(--size) / 2);
+  left: calc(var(--x, 1) * 100% - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: calc(var(--size) * 0.5);
+  line-height: 1;
+  color: #1f2a12;
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.65) 0 12%, transparent 13%), #def06a;
+  border: 3px solid #9cb52c;
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.12);
+}
+
+.rally-ball.is-active {
+  box-shadow:
+    0 0 0 5px var(--card),
+    0 0 0 8px var(--tl-current-line),
+    0 8px 0 rgb(0 0 0 / 0.12);
+}
+
+.rally-ball.is-queued {
+  --size: 3.2rem;
+  opacity: 0.8;
+}
+
+.rally-ball.is-returned {
+  --size: 3rem;
+  animation: rally-return 0.7s ease-out forwards;
+}
+
+.rally-ball.is-missed {
+  animation: rally-miss 0.6s ease-in forwards;
+}
+
+@keyframes rally-return {
+  to {
+    transform: translate(28rem, -9rem) scale(0.6);
+    opacity: 0;
+  }
+}
+
+@keyframes rally-miss {
+  to {
+    transform: translate(-3rem, 5rem);
+    opacity: 0;
+  }
+}
+
+.rally-court .game-feedback {
+  left: calc((var(--zone-x) - var(--window) / 2) * 100%);
+  top: 3%;
+}
+
+@media (max-width: 640px) {
+  .rally-court {
+    height: 13rem;
+  }
+
+  .rally-player {
+    width: 6rem;
+    height: 6rem;
+  }
+
+  .rally-player .mascot-figure {
+    --mascot-size: 6rem;
+  }
+
+  .rally-racket {
+    left: 3.15rem;
+    top: 1.75rem;
+    width: 1.8rem;
+    height: 3.8rem;
+  }
+
+  .rally-ball {
+    --size: 3.4rem;
+  }
+}

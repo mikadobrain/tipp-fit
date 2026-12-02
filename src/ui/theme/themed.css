@@ -1,0 +1,296 @@
+/*
+ * Gemeinsame Haut für alle Themes. Nutzt nur Tokens, keine Theme-Farben.
+ *
+ * Greift nur unter [data-theme] und hat damit eine höhere Spezifität als src/ui/styles.css.
+ * Dadurch bleiben die bestehenden Komponenten unverändert; das Theme kommt allein über
+ * das Attribut data-theme am <html> (oder an einem Container).
+ */
+
+[data-theme] {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background-color: var(--bg);
+}
+
+[data-theme] h1,
+[data-theme] h2,
+[data-theme] .overlay-card .big,
+[data-theme] .display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+[data-theme] .muted,
+[data-theme] .lead,
+[data-theme] .world-name,
+[data-theme] .world-no,
+[data-theme] .phase-label,
+[data-theme] .lesson-dot .dot-keys {
+  color: var(--muted);
+}
+
+[data-theme] .warn {
+  color: var(--bad);
+}
+
+/* Flächen */
+[data-theme] .card,
+[data-theme] .world,
+[data-theme] .exercise,
+[data-theme] .overlay-card {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+[data-theme] .notice {
+  background: var(--notice-bg);
+  border-color: var(--notice-line);
+}
+
+/* Bedienelemente */
+[data-theme] button {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+  border-radius: var(--radius-btn);
+}
+
+[data-theme] button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+[data-theme] button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+[data-theme] button.link {
+  background: none;
+  color: var(--accent);
+}
+
+[data-theme] button:focus-visible,
+[data-theme] input:focus-visible {
+  outline-color: var(--focus);
+}
+
+[data-theme] input {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+[data-theme] kbd {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+[data-theme] .avatar-pick .avatar.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* Karte und Sterne */
+[data-theme] .lesson-dot.next {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent);
+  animation-name: theme-glow;
+}
+
+@keyframes theme-glow {
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+}
+
+[data-theme] .stars {
+  color: var(--line);
+}
+
+[data-theme] .stars .star.on {
+  color: var(--star);
+}
+
+[data-theme] .phases li {
+  background: var(--line);
+}
+
+[data-theme] .phases li.done {
+  background: var(--good);
+}
+
+[data-theme] .phases li.current {
+  background: var(--accent);
+}
+
+[data-theme] .bar {
+  background: var(--bar-track);
+}
+
+[data-theme] .bar span {
+  background: var(--bar-fill);
+}
+
+/* Eingabemaske: Lesbarkeit geht vor Deko. Schrift, Größe und Laufrichtung bleiben. */
+[data-theme] .exercise {
+  background: var(--tl-bg);
+  position: relative;
+}
+
+[data-theme] .textline {
+  color: var(--tl-ink);
+  font-family: var(--font-body);
+}
+
+[data-theme] .ch.done {
+  color: var(--tl-done);
+}
+
+[data-theme] .ch.had-error {
+  color: var(--tl-error);
+}
+
+[data-theme] .ch.current {
+  background: var(--tl-current-bg);
+  border-bottom-color: var(--tl-current-line);
+  color: var(--tl-current-ink);
+  border-radius: var(--tl-radius);
+}
+
+[data-theme] .ch.current.shake {
+  background: var(--tl-shake-bg);
+  border-bottom-color: var(--tl-error);
+}
+
+/* Hinweis unter der Zeile: als Sprechblase des Begleiters. Rechts bleibt Platz für ihn. */
+[data-theme] .hint {
+  padding-right: var(--mascot-zone, 0);
+}
+
+[data-theme] .finger {
+  color: var(--key-ink);
+}
+
+/* Tastatur */
+[data-theme] .keyboard {
+  background-color: var(--kb-frame);
+  border: 3px solid var(--kb-frame-edge);
+  border-radius: var(--radius-card);
+  position: relative;
+}
+
+[data-theme] .key {
+  color: var(--key-ink);
+  border-radius: var(--key-radius);
+  border-bottom-color: var(--key-depth);
+}
+
+[data-theme] .key.f-none {
+  background: var(--key-off);
+  color: var(--key-off-ink);
+}
+
+[data-theme] .key.unknown {
+  opacity: var(--key-unknown-opacity);
+}
+
+[data-theme] .key.fresh {
+  outline-color: color-mix(in srgb, var(--key-ink) 45%, transparent);
+}
+
+[data-theme] .key.bump::after {
+  background: var(--key-bump);
+}
+
+[data-theme] .key.target {
+  z-index: 1;
+  box-shadow:
+    0 0 0 3px var(--key-target-inner),
+    0 0 0 6px var(--key-target-ring);
+  animation-name: theme-pulse;
+}
+
+@keyframes theme-pulse {
+  50% {
+    box-shadow:
+      0 0 0 3px var(--key-target-inner),
+      0 0 0 7px var(--key-target-ring),
+      0 0 16px 8px var(--key-target-glow);
+  }
+}
+
+/* Deko an der Tastatur (Begleiter) liegt immer außerhalb der Tasten und fängt keine Klicks. */
+[data-theme] .keyboard::before,
+[data-theme] .keyboard::after {
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center bottom;
+}
+
+/* Begleiter als eigenes Element, z. B. <span class="mascot-figure" data-mood="cheer"></span>.
+   Stimmungen: neutral, cheer (Erfolg), oops (Fehler, aufmunternd). Bilder setzt das Theme. */
+[data-theme] .mascot-figure {
+  display: inline-block;
+  width: var(--mascot-size, 4.5rem);
+  aspect-ratio: 1;
+  background: no-repeat center / contain;
+  vertical-align: middle;
+  flex: none;
+}
+
+/* Sprechblase neben dem Begleiter */
+[data-theme] .mascot-say {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+[data-theme] .speech {
+  position: relative;
+  margin: 0;
+  background: var(--card);
+  color: var(--ink);
+  border-radius: var(--radius-card);
+  padding: 0.6rem 1rem;
+  box-shadow: var(--shadow-card);
+  font-size: 1.1rem;
+}
+
+[data-theme] .speech::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  background: var(--card);
+  transform: translateY(-50%) rotate(45deg);
+  border-radius: 3px;
+}
+
+/* Erfolgs-Overlay und Ergebnis zeigen den jubelnden Begleiter */
+[data-theme] .overlay-card::before,
+[data-theme] .result-card::before {
+  content: '';
+  display: block;
+  width: 7rem;
+  aspect-ratio: 1;
+  margin: -5rem auto 0.2rem;
+  background: no-repeat center bottom / contain;
+}
+
+@media (max-width: 640px) {
+  [data-theme] .hint {
+    padding-right: 0;
+  }
+
+  [data-theme] .keyboard::before,
+  [data-theme] .keyboard::after {
+    display: none;
+  }
+}

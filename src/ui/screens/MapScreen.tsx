@@ -3,11 +3,14 @@ import {
   isUnlocked,
   nextLessonIndex,
   starsOf,
+  themeOf,
   type AppFacade,
   type AppState,
 } from '../../application';
-import { MASCOT } from '../avatars';
+import { COMPANIONS } from '../companions';
+import { MascotSay } from '../components/Mascot';
 import { SaveDialog } from '../components/SaveDialog';
+import { ThemePicker } from '../components/ThemePicker';
 import { Stars } from '../components/Stars';
 
 interface Props {
@@ -17,9 +20,13 @@ interface Props {
 
 export function MapScreen({ app, state }: Props) {
   const [saving, setSaving] = useState(false);
+  const [picking, setPicking] = useState(false);
   const { profile, progress } = state;
   if (!profile || !progress) return null;
   const next = nextLessonIndex(app.course, progress);
+  const theme = themeOf(profile);
+  const companion = COMPANIONS[theme];
+  const firstVisit = Object.keys(progress.lessons).length === 0;
 
   return (
     <main class="screen map">
@@ -28,7 +35,10 @@ export function MapScreen({ app, state }: Props) {
           <span class="avatar">{profile.avatar}</span>
           {profile.name}
         </button>
-        <button onClick={() => setSaving(true)}>Fortschritt sichern</button>
+        <div class="topbar-actions">
+          <button onClick={() => setPicking(true)}>Begleiter</button>
+          <button onClick={() => setSaving(true)}>Fortschritt sichern</button>
+        </div>
       </header>
 
       <nav class="map-actions" aria-label="Weitere Übungen">
@@ -40,12 +50,11 @@ export function MapScreen({ app, state }: Props) {
         <button onClick={() => void app.openTexts()}>Eigene Texte</button>
       </nav>
 
-      <p class="mascot-line">
-        <span class="mascot" aria-hidden="true">
-          {MASCOT}
-        </span>
-        Wähle eine Lektion. Die leuchtende ist als Nächstes dran.
-      </p>
+      <MascotSay>
+        {firstVisit
+          ? `Hallo ${profile.name}! Ich bin ${companion.name}. Die leuchtende Lektion ist als Nächstes dran.`
+          : 'Wähle eine Lektion. Die leuchtende ist als Nächstes dran.'}
+      </MascotSay>
 
       {app.course.worlds.map((world, w) => {
         const worldOpen = world.lessons.some((l) => isUnlocked(app.course, progress, l.index));
@@ -81,6 +90,23 @@ export function MapScreen({ app, state }: Props) {
           </section>
         );
       })}
+
+      {picking && (
+        <div class="overlay" role="dialog" aria-modal="true" aria-label="Begleiter wählen">
+          <div class="overlay-card theme-dialog">
+            <ThemePicker
+              value={theme}
+              onChange={(t) => void app.setTheme(t)}
+              legend="Wer begleitet dich?"
+            />
+            <div class="actions">
+              <button class="primary" onClick={() => setPicking(false)}>
+                Fertig
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {saving && (
         <SaveDialog app={app} profileName={profile.name} onClose={() => setSaving(false)} />

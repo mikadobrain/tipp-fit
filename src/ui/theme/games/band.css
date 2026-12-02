@@ -1,0 +1,259 @@
+/*
+ * Spiel "Tier-Kapelle": Notenkärtchen mit Buchstaben fallen in der Spur ihres Fingers nach
+ * unten. Wer im Takt drückt, wenn das Kärtchen die Taktlinie erreicht, spielt mit der Band.
+ * Neun Spuren wie die Hände: A S D F | Leertaste | J K L Ö.
+ *
+ * Custom Properties:
+ *   .band-stage  --window  Höhe des Zeitfensters um die Taktlinie, 0 bis 1
+ *   .note        --y       Position, 0 (oben) bis 1 (auf der Taktlinie)
+ * Zustände:
+ *   .note        .is-next (als Nächstes dran), .is-hit (getroffen), .is-missed
+ *   .lane-pad    .is-hit (leuchtet kurz)
+ *   .beat-dots li.is-on (aktueller Schlag)
+ *   .band-stage  data-applause="0..3" (wie voll die Band schon spielt)
+ */
+
+.band-stage {
+  --window: 0.14;
+  --hit-y: 82%;
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: 1rem;
+  padding: 1rem;
+  height: 22rem;
+}
+
+.band-leader {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.band-leader .mascot-figure {
+  --mascot-size: 9rem;
+  margin-bottom: -2.2rem;
+}
+
+.band-drum {
+  width: 9rem;
+  aspect-ratio: 160 / 130;
+  background: url('../../assets/games/drum.svg') no-repeat center / contain;
+}
+
+/* Noten steigen auf, wenn die Band gut spielt */
+.band-leader::before,
+.band-leader::after {
+  content: '';
+  position: absolute;
+  width: 1.6rem;
+  aspect-ratio: 40 / 48;
+  background: url('../../assets/games/note.svg') no-repeat center / contain;
+  opacity: 0;
+}
+
+.band-leader::before {
+  left: 0.4rem;
+  top: 2.5rem;
+}
+
+.band-leader::after {
+  right: 0.6rem;
+  top: 0.8rem;
+}
+
+.band-stage[data-applause='1'] .band-leader::before,
+.band-stage[data-applause='2'] .band-leader::before,
+.band-stage[data-applause='2'] .band-leader::after,
+.band-stage[data-applause='3'] .band-leader::before,
+.band-stage[data-applause='3'] .band-leader::after {
+  opacity: 0.85;
+  animation: band-float 2.4s ease-in-out infinite;
+}
+
+.band-leader::after {
+  animation-delay: 1.2s;
+}
+
+@keyframes band-float {
+  50% {
+    transform: translateY(-0.6rem) rotate(-8deg);
+  }
+}
+
+[data-theme='night'] .band-leader::before,
+[data-theme='night'] .band-leader::after {
+  filter: invert(1);
+}
+
+/* Spuren */
+.band-lanes {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 1.3fr repeat(4, 1fr);
+  gap: 0.35rem;
+}
+
+.lane {
+  position: relative;
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--lane) 22%, var(--card));
+}
+
+.lane[data-finger='L5'],
+.lane[data-finger='R5'] {
+  --lane: var(--f-pinky);
+}
+
+.lane[data-finger='L4'],
+.lane[data-finger='R4'] {
+  --lane: var(--f-ring);
+}
+
+.lane[data-finger='L3'],
+.lane[data-finger='R3'] {
+  --lane: var(--f-middle);
+}
+
+.lane[data-finger='L2'] {
+  --lane: var(--f-index-l);
+}
+
+.lane[data-finger='R2'] {
+  --lane: var(--f-index-r);
+}
+
+.lane[data-finger='T'] {
+  --lane: var(--f-thumb);
+}
+
+/* Taktlinie mit Zeitfenster */
+.band-window {
+  position: absolute;
+  left: -0.3rem;
+  right: -0.3rem;
+  top: calc(var(--hit-y) - var(--window) * 50%);
+  height: calc(var(--window) * 100%);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--good) 18%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--good) 70%, transparent);
+  pointer-events: none;
+}
+
+.band-hitline {
+  position: absolute;
+  left: -0.3rem;
+  right: -0.3rem;
+  top: var(--hit-y);
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: var(--good);
+  pointer-events: none;
+}
+
+/* Notenkärtchen: Fingerfarbe, dunkle Schrift wie auf der Tastatur */
+.note {
+  --size: 2.9rem;
+  position: absolute;
+  left: 50%;
+  top: calc(var(--y, 0) * var(--hit-y) - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
+  margin-left: calc(var(--size) / -2);
+  display: grid;
+  place-items: center;
+  border-radius: var(--key-radius);
+  background: var(--lane);
+  color: var(--key-ink);
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1;
+  border-bottom: 4px solid var(--key-depth);
+  z-index: 1;
+}
+
+.note.is-next {
+  box-shadow:
+    0 0 0 3px var(--card),
+    0 0 0 6px var(--tl-current-line);
+}
+
+.note.is-hit {
+  animation: note-hit 0.35s ease-out forwards;
+}
+
+.note.is-missed {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+@keyframes note-hit {
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+.lane-pad {
+  position: absolute;
+  left: 50%;
+  bottom: 0.35rem;
+  transform: translateX(-50%);
+  min-width: 2rem;
+  padding: 0.1rem 0.4rem;
+  text-align: center;
+  border-radius: 0.6rem;
+  background: var(--lane);
+  color: var(--key-ink);
+  font-weight: 700;
+}
+
+.lane-pad.is-hit {
+  box-shadow:
+    0 0 0 4px var(--card),
+    0 0 14px 6px var(--lane);
+}
+
+/* Takt: vier Punkte, der aktuelle leuchtet */
+.beat-dots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.beat-dots li {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.beat-dots li.is-on {
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.band-stage .game-feedback {
+  right: 1.2rem;
+  top: 1rem;
+}
+
+@media (max-width: 640px) {
+  .band-stage {
+    grid-template-columns: 1fr;
+    height: 18rem;
+  }
+
+  .band-leader {
+    display: none;
+  }
+
+  .note {
+    --size: 2.2rem;
+    font-size: 1.15rem;
+  }
+}

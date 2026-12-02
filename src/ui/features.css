@@ -49,6 +49,8 @@ textarea {
   border-radius: 10px;
   width: 100%;
   resize: vertical;
+  background: var(--card);
+  color: var(--ink);
 }
 
 .file-button {
@@ -68,4 +70,154 @@ textarea {
   opacity: 0;
   width: 1px;
   height: 1px;
+}
+
+/* Begleiter und Aussehen (Design-Branch, src/ui/theme) */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.brand .mascot-figure {
+  --mascot-size: 3.5rem;
+}
+
+.topbar-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.map .mascot-say {
+  margin: 0.4rem 0 0.2rem;
+}
+
+[data-theme] .result-card {
+  margin-top: 5.5rem;
+}
+
+.facts div {
+  align-items: center;
+}
+
+.training .mascot-say {
+  margin: 0.4rem 0 0.8rem;
+}
+
+.praise {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0.6rem 0 0;
+}
+
+.facts dd.tempo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: right;
+}
+
+.facts dd.tempo .tempo-badge {
+  --badge-size: 2.6rem;
+}
+
+.theme-pick {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.theme-pick legend {
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+
+.theme-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+[data-theme] .theme-card,
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.8rem 0.5rem 0.7rem;
+  background: var(--bg);
+  color: var(--ink);
+  border: 3px solid var(--line);
+  border-radius: var(--radius-card);
+  text-align: center;
+  font: inherit;
+}
+
+[data-theme] .theme-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.theme-figure {
+  width: 5rem;
+  aspect-ratio: 1;
+  background: no-repeat center bottom / contain;
+}
+
+.theme-card[data-theme='forest'] .theme-figure {
+  background-image: url('./assets/characters/forest/fox-cheer.svg');
+}
+
+.theme-card[data-theme='ocean'] .theme-figure {
+  background-image: url('./assets/characters/ocean/octopus-cheer.svg');
+}
+
+.theme-card[data-theme='night'] .theme-figure {
+  background-image: url('./assets/characters/night/owl-cheer.svg');
+}
+
+.theme-text {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9rem;
+}
+
+.theme-text strong {
+  font-size: 1.3rem;
+}
+
+.overlay-card.theme-dialog {
+  text-align: left;
+}
+
+/* Ergebnis ohne Sterne: Begleiter muntert auf statt zu jubeln */
+[data-theme='forest'] .result-card[data-mood='oops']::before {
+  background-image: url('./assets/characters/forest/fox-oops.svg');
+}
+
+[data-theme='ocean'] .result-card[data-mood='oops']::before {
+  background-image: url('./assets/characters/ocean/octopus-oops.svg');
+}
+
+[data-theme='night'] .result-card[data-mood='oops']::before {
+  background-image: url('./assets/characters/night/owl-oops.svg');
+}
+
+@media (max-width: 640px) {
+  .theme-cards {
+    grid-template-columns: 1fr;
+  }
+
+  [data-theme] .theme-card {
+    flex-direction: row;
+    gap: 0.8rem;
+    padding: 0.5rem 0.8rem;
+    text-align: left;
+  }
+
+  .theme-figure {
+    width: 3.5rem;
+  }
 }

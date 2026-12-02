@@ -1,5 +1,6 @@
 import type { AppFacade, TrainingIntroView, TrainingResultView } from '../../application';
-import { MASCOT } from '../avatars';
+import { MascotSay } from '../components/Mascot';
+import { TempoBadge } from '../components/TempoBadge';
 
 /** Prozent mit ganzer Zahl. */
 const pct = (v: number | undefined) => (v === undefined ? '-' : `${Math.round(v * 100)} %`);
@@ -11,10 +12,10 @@ export function TrainingIntroScreen({ app, intro }: { app: AppFacade; intro: Tra
         <h1>Fit-Training</h1>
         {!intro.ready ? (
           <>
-            <p>
+            <MascotSay>
               Für ein gezieltes Training brauche ich noch mehr Daten: {intro.strokes} von{' '}
               {intro.needed} Anschlägen. Bis dahin übst du frei mit Wörtern und Sätzen.
-            </p>
+            </MascotSay>
             <div class="actions">
               <button onClick={() => app.showMap()}>Zurück</button>
               <button class="primary" onClick={() => app.startTraining()}>
@@ -24,12 +25,9 @@ export function TrainingIntroScreen({ app, intro }: { app: AppFacade; intro: Tra
           </>
         ) : intro.targets.length === 0 ? (
           <>
-            <p class="mascot-line">
-              <span class="mascot" aria-hidden="true">
-                {MASCOT}
-              </span>
+            <MascotSay mood="cheer">
               Gerade gibt es keine deutlichen Schwachstellen. Prima!
-            </p>
+            </MascotSay>
             <div class="actions">
               <button onClick={() => app.showMap()}>Zurück</button>
               <button class="primary" onClick={() => app.startTraining()}>
@@ -39,7 +37,7 @@ export function TrainingIntroScreen({ app, intro }: { app: AppFacade; intro: Tra
           </>
         ) : (
           <>
-            <p>Heute trainierst du:</p>
+            <MascotSay>Heute trainierst du:</MascotSay>
             <p class="targets">
               {intro.targets.map((t) => (
                 <kbd key={t.value} title={t.kind === 'pair' ? 'Buchstabenpaar' : 'Taste'}>
@@ -76,14 +74,11 @@ export function TrainingResultScreen({
   ).length;
   return (
     <main class="screen training">
-      <div class="card result-card">
+      <div class="card result-card" data-mood="cheer">
         <h1>{result.mode === 'warmup' ? 'Aufgewärmt!' : 'Training geschafft!'}</h1>
         {result.targets.length > 0 && (
           <>
-            <p class="mascot-line">
-              <span class="mascot" aria-hidden="true">
-                {MASCOT}
-              </span>
+            <p class="praise">
               {improved > 0
                 ? `Bei ${improved} von ${result.targets.length} Zielen hast du weniger Fehler gemacht.`
                 : 'Dranbleiben lohnt sich, beim nächsten Mal klappt es besser.'}
@@ -117,8 +112,12 @@ export function TrainingResultScreen({
           </div>
           <div>
             <dt>Tempo</dt>
-            <dd>
-              {result.animal.name} <small>({result.cpm} Anschläge pro Minute)</small>
+            <dd class="tempo">
+              <TempoBadge animal={result.animal.id} />
+              <span>
+                {result.animal.name}
+                <small> ({result.cpm} Anschläge pro Minute)</small>
+              </span>
             </dd>
           </div>
         </dl>

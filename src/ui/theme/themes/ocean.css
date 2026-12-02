@@ -1,0 +1,145 @@
+/*
+ * Theme "Korallenriff" mit Okti, der Krake.
+ * Weich und rund: Wasserblau, Koralle, Sand. Tasten sind runde Kiesel, der aktuelle
+ * Buchstabe sitzt in einer Luftblase, Oktis Arme halten die Tastatur von der Seite.
+ */
+:root[data-theme='ocean'],
+[data-theme='ocean'] {
+  --theme-name: 'Korallenriff';
+
+  --bg: #dcf1f2;
+  --card: #ffffff;
+  --ink: #0d3446;
+  --muted: #476875;
+  --accent: #0b7285;
+  --accent-ink: #ffffff;
+  --accent-soft: #d6f0f3;
+  --good: #137a5a;
+  --bad: #c42a48;
+  --line: #c7e1e5;
+  --star: #ffb92e;
+  --focus: #0b5566;
+  --notice-bg: #fff1e8;
+  --notice-line: #ffb59c;
+
+  --coral: #ff7f6e;
+  --sand: #f3e2bf;
+  --deep: #0b5566;
+
+  --radius-card: 28px;
+  --radius-btn: 999px;
+  --shadow-card: 0 8px 24px rgb(11 85 102 / 0.1);
+
+  --f-pinky: #ffb1c1;
+  --f-ring: #ffc59a;
+  --f-middle: #ffe08a;
+  --f-index-l: #a9e3b4;
+  --f-index-r: #9fd4f2;
+  --f-thumb: #dbe7ea;
+
+  --kb-frame: #a8dde3;
+  --kb-frame-edge: #6fb8c4;
+  --key-ink: #0d3446;
+  --key-off: #d2ebee;
+  --key-off-ink: #476875;
+  --key-depth: rgb(11 85 102 / 0.22);
+  --key-radius: 16px;
+  --key-unknown-opacity: 0.45;
+  --key-target-ring: #0d3446;
+  --key-target-inner: #ff7f6e;
+  --key-target-glow: rgb(255 111 97 / 0.45);
+  --key-bump: rgb(13 52 70 / 0.5);
+
+  --tl-bg: #ffffff;
+  --tl-ink: #0d3446;
+  --tl-done: #6f8e99;
+  --tl-error: #c42a48;
+  --tl-current-bg: #d4f1f7;
+  --tl-current-line: #0b7285;
+  --tl-current-ink: #0d3446;
+  --tl-shake-bg: #fde0e5;
+  --tl-radius: 999px;
+
+  --field: #cfeef2;
+  --field-edge: #a9dde4;
+
+  --bar-track: #d8ecef;
+  --bar-fill: #0b7285;
+}
+
+/* Hintergrund: Riff am Meeresboden, Wasser wird nach unten tiefer */
+[data-theme='ocean'] {
+  --mascot-zone: 0;
+  background:
+    url('../../assets/decor/ocean-reef.svg') repeat-x left bottom / 1000px auto,
+    linear-gradient(#e9f8f8, var(--bg) 40%, #c7e8ec);
+}
+
+:root[data-theme='ocean'] {
+  background-attachment: fixed;
+}
+
+/* Tastatur im Aquarium: Wasser mit Blasen, unten ein Streifen Sand */
+[data-theme='ocean'] .keyboard {
+  background:
+    linear-gradient(transparent calc(100% - 0.7rem), var(--sand) 0) border-box,
+    url('../../assets/decor/ocean-bubbles.svg') center / 200px 100px,
+    linear-gradient(#c3e9ee, var(--kb-frame));
+  padding-bottom: 1.1rem;
+}
+
+/* Tasten als runde Kiesel */
+[data-theme='ocean'] .key {
+  border-bottom-width: 5px;
+}
+
+/* Oktis Arme halten die Tastatur von beiden Seiten */
+[data-theme='ocean'] .keyboard::before,
+[data-theme='ocean'] .keyboard::after {
+  content: '';
+  position: absolute;
+  bottom: -0.8rem;
+  width: 3rem;
+  height: 11rem;
+  background-image: url('../../assets/characters/ocean/octopus-arm.svg');
+}
+
+[data-theme='ocean'] .keyboard::before {
+  left: -2.2rem;
+}
+
+[data-theme='ocean'] .keyboard::after {
+  right: -2.2rem;
+  transform: scaleX(-1);
+}
+
+/* Aktueller Buchstabe in einer Luftblase */
+[data-theme='ocean'] .ch.current {
+  border: 3px solid var(--tl-current-line);
+  border-radius: 999px;
+  min-width: 1.2em;
+  padding: 0.08em 0.14em;
+  line-height: 1.1;
+  align-self: center;
+  text-align: center;
+  background:
+    radial-gradient(circle at 80% 22%, #ffffff 0 7%, transparent 8%), var(--tl-current-bg);
+}
+
+[data-theme='ocean'] .ch.current.shake {
+  border-color: var(--tl-error);
+}
+
+[data-theme='ocean'] .mascot-figure {
+  background-image: url('../../assets/characters/ocean/octopus-neutral.svg');
+}
+
+[data-theme='ocean'] .mascot-figure[data-mood='cheer'],
+[data-theme='ocean'] .overlay-card::before,
+[data-theme='ocean'] .result-card::before {
+  background-image: url('../../assets/characters/ocean/octopus-cheer.svg');
+}
+
+[data-theme='ocean'] .mascot-figure[data-mood='oops'] {
+  background-image: url('../../assets/characters/ocean/octopus-oops.svg');
+}

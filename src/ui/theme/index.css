@@ -1,0 +1,16 @@
+/*
+ * Einstiegspunkt für das Design. Nach src/ui/styles.css importieren:
+ *   import './ui/styles.css';
+ *   import './ui/theme/index.css';
+ * Theme wählen über <html data-theme="forest|ocean|night">. Ohne Attribut bleibt das alte Aussehen.
+ */
+@import './fonts.css';
+@import './tokens.css';
+@import './themed.css';
+@import './themes/forest.css';
+@import './themes/ocean.css';
+@import './themes/night.css';
+@import './games/game-base.css';
+@import './games/rally.css';
+@import './games/band.css';
+@import './games/race.css';

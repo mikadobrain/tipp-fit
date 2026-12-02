@@ -13,7 +13,7 @@ Phase 1 (MVP):
 - jede Übung zufällig erzeugt (Seed), Tipp-Engine im Blockmodus, Sterne, Tempo als Tier
 - Profile, Fortschritt in `localStorage`, Zaubercode und Spielstand-Link (`#p=...`)
 
-Phase 2 (technisch, Design folgt separat):
+Phase 2 (technisch):
 
 - Welten 3 bis 6: Großbuchstaben, Satzzeichen, Unterreihe, Umlaute, Ziffern und Sonderzeichen
 - echte Sätze aus gemeinfreien Texten (`content/corpus/sentences.de.json`, gebaut mit `scripts/build-sentences.ts`)
@@ -22,6 +22,14 @@ Phase 2 (technisch, Design folgt separat):
 - Fit-Training (Messlauf, gezielte Übung, Wörter, Sätze, Abschlusslauf), Aufwärmen, Wiederholungsplan
 - eigene Texte (Einfügen, TXT) im Elternbereich, fließen in Lektionen und Fit-Training ein
 - Offline-Betrieb als PWA, `third-party-licenses.txt` im Build
+
+Design (Branch `design/themes-und-spiele`, eingebunden):
+
+- drei Aussehen mit Begleiter: Waldlichtung mit Flinn (Fuchs), Korallenriff mit Okti (Krake), Sternennacht mit Uli (Eule)
+- Wahl beim Anlegen des Profils, später über "Begleiter" auf der Karte; gespeichert im Profil
+- Begleiter in Stimmungen (normal, jubelt, hoppla), Tempo-Tiere als Abzeichen
+- Theme-Dateien unter `src/ui/theme`, Grafiken unter `src/ui/assets`, Vorschau im Dev-Server unter `/design/preview/`
+- Spielmodi (Ballwechsel, Tier-Kapelle, Wettlauf) bisher nur als Design
 
 ## Lokal mit Docker
 

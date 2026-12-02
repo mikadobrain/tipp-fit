@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>tipp-fit: Designvorschläge</title>
+    <link rel="stylesheet" href="../../node_modules/@fontsource/atkinson-hyperlegible/400.css" />
+    <link rel="stylesheet" href="../../node_modules/@fontsource/atkinson-hyperlegible/700.css" />
+    <link rel="stylesheet" href="../../src/ui/styles.css" />
+    <link rel="stylesheet" href="../../src/ui/theme/index.css" />
+    <link rel="stylesheet" href="preview.css" />
+  </head>
+  <body class="pv">
+    <header class="pv-intro">
+      <div class="pv-wrap">
+        <h1>Drei Welten für tipp-fit</h1>
+        <p class="pv-lead">
+          Jede Welt hat einen Tier-Begleiter, eigene Farben und eine eigene Tastatur. Übungstext,
+          Schrift und Fingerfarben bleiben überall gleich gut lesbar. Darunter drei Spielmodi, die
+          ein Zieltempo trainieren.
+        </p>
+        <nav class="pv-cast" aria-label="Welten">
+          <a href="#forest" data-theme="forest"
+            ><span class="mascot-figure" data-mood="cheer"></span
+            ><span><strong class="display">Waldlichtung</strong>mit Flinn, dem Fuchs</span></a
+          >
+          <a href="#ocean" data-theme="ocean"
+            ><span class="mascot-figure" data-mood="cheer"></span
+            ><span><strong class="display">Korallenriff</strong>mit Okti, der Krake</span></a
+          >
+          <a href="#night" data-theme="night"
+            ><span class="mascot-figure" data-mood="cheer"></span
+            ><span><strong class="display">Sternennacht</strong>mit Uli, der Eule</span></a
+          >
+        </nav>
+      </div>
+    </header>
+
+    <section class="pv-theme" id="forest" data-theme="forest" aria-labelledby="h-forest">
+      <div class="pv-wrap">
+        <aside class="pv-profile">
+          <h2 id="h-forest">Waldlichtung</h2>
+          <p class="pv-mood">
+            Bilderbuch-Wald aus Moos, Holz und Fuchsorange. Warm, gemütlich, ein bisschen wild.
+          </p>
+          <div class="pv-hero">
+            <span class="mascot-figure" data-mood="neutral" role="img" aria-label="Flinn"></span>
+            <div>
+              <p class="pv-hero-name display">Flinn <span>Fuchs</span></p>
+              <p>Flink und neugierig. Macht gern Quatsch, aber nie über dich.</p>
+              <p class="muted">Schaut über die Holzkante der Tastatur.</p>
+            </div>
+          </div>
+          <ul class="pv-moods">
+            <li>
+              <span
+                class="mascot-figure"
+                data-mood="neutral"
+                role="img"
+                aria-label="Flinn: Normal"
+              ></span
+              >Normal
+            </li>
+            <li>
+              <span
+                class="mascot-figure"
+                data-mood="cheer"
+                role="img"
+                aria-label="Flinn: Jubelt"
+              ></span
+              >Jubelt
+            </li>
+            <li>
+              <span
+                class="mascot-figure"
+                data-mood="oops"
+                role="img"
+                aria-label="Flinn: Hoppla"
+              ></span
+              >Hoppla
+            </li>
+          </ul>
+          <dl class="pv-lines">
+            <div>
+              <dt>Start</dt>
+              <dd class="speech">
+                Pfoten auf die Grundreihe! Die Zeigefinger fühlen die kleinen Huckel.
+              </dd>
+            </div>
+            <div>
+              <dt>Fehler</dt>
+              <dd class="speech">Hoppla! Das passiert sogar Füchsen. Weiter geht es.</dd>
+            </div>
+            <div>
+              <dt>Geschafft</dt>
+              <dd class="speech">Juhu, das ging ja fuchsflink!</dd>
+            </div>
+          </dl>
+          <h3>Farben</h3>
+          <ul class="pv-swatches">
+            <li><span style="--c: #e9f0dd"></span>Moos<code>#e9f0dd</code></li>
+            <li><span style="--c: #fffdf6"></span>Papier<code>#fffdf6</code></li>
+            <li><span style="--c: #2b2a1f"></span>Rinde<code>#2b2a1f</code></li>
+            <li><span style="--c: #2f6b45"></span>Tanne<code>#2f6b45</code></li>
+            <li><span style="--c: #e07028"></span>Fuchs<code>#e07028</code></li>
+            <li><span style="--c: #a5713f"></span>Holz<code>#a5713f</code></li>
+          </ul>
+          <h3>Fingerfarben</h3>
+          <ul class="pv-fingers">
+            <li><span class="f-L5"></span>kleiner Finger</li>
+            <li><span class="f-L4"></span>Ringfinger</li>
+            <li><span class="f-L3"></span>Mittelfinger</li>
+            <li><span class="f-L2"></span>Zeigefinger links</li>
+            <li><span class="f-R2"></span>Zeigefinger rechts</li>
+            <li><span class="f-T"></span>Daumen</li>
+          </ul>
+          <h3>Besonderheiten</h3>
+          <ul class="pv-signature">
+            <li>Tastatur als Holzbrett mit Maserung und sichtbarer Kante</li>
+            <li>Aktueller Buchstabe in Fuchsorange</li>
+            <li>Waldrand als Bildleiste am unteren Rand</li>
+          </ul>
+        </aside>
+        <div class="pv-screen">
+          <main class="screen lesson">
+            <header class="lesson-head">
+              <button class="link" type="button">← Karte</button>
+              <div class="lesson-title">
+                <span class="world-name">Grundreihe</span>
+                <strong>Lektion 3</strong>
+                <span class="new-keys">Neu: <kbd>F</kbd><kbd>J</kbd></span>
+              </div>
+              <ol class="phases" aria-label="Übungsschritte">
+                <li class="done"></li>
+                <li class="done"></li>
+                <li class="current"></li>
+                <li></li>
+                <li></li>
+                <li></li>
+              </ol>
+            </header>
+            <section class="exercise">
+              <p class="phase-label">Mischübung</p>
+              <div class="textline">
+                <div class="tl-left">
+                  <span class="ch done">j</span><span class="ch done">a</span
+                  ><span class="ch done sp"> </span><span class="ch done">d</span
+                  ><span class="ch done had-error">a</span><span class="ch done">s</span
+                  ><span class="ch done sp"> </span><span class="ch done">a</span
+                  ><span class="ch done">l</span><span class="ch done">l</span
+                  ><span class="ch done sp"> </span>
+                </div>
+                <div class="tl-right">
+                  <span class="ch current">f</span><span class="ch todo">a</span
+                  ><span class="ch todo">s</span><span class="ch todo">s</span
+                  ><span class="ch todo sp"> </span><span class="ch todo">k</span
+                  ><span class="ch todo">a</span><span class="ch todo">l</span
+                  ><span class="ch todo">k</span><span class="ch todo sp"> </span
+                  ><span class="ch todo">l</span><span class="ch todo">a</span
+                  ><span class="ch todo">l</span><span class="ch todo">a</span
+                  ><span class="ch todo sp"> </span><span class="ch todo">a</span
+                  ><span class="ch todo">l</span><span class="ch todo">s</span
+                  ><span class="ch todo sp"> </span><span class="ch todo">d</span
+                  ><span class="ch todo">a</span><span class="ch todo sp"> </span
+                  ><span class="ch todo">l</span><span class="ch todo">a</span
+                  ><span class="ch todo">s</span><span class="ch todo">s</span
+                  ><span class="ch todo sp"> </span><span class="ch todo">s</span>
+                </div>
+              </div>
+              <div class="bar" role="progressbar" aria-valuenow="28">
+                <span class="pv-w28"></span>
+              </div>
+              <p class="hint">
+                Drück <kbd>F</kbd> mit dem <span class="finger f-L2">linken Zeigefinger</span>
+              </p>
+            </section>
+            <div class="kb-slot" data-target="KeyF" data-known="asdfjklö " data-fresh="fj"></div>
+          </main>
+          <div class="pv-done">
+            <div class="overlay-card">
+              <p class="big">Geschafft!</p>
+              <p>Weiter mit der <kbd>Leertaste</kbd></p>
+              <button class="primary" type="button">Weiter</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pv-theme" id="ocean" data-theme="ocean" aria-labelledby="h-ocean">
+      <div class="pv-wrap">
+        <aside class="pv-profile">
+          <h2 id="h-ocean">Korallenriff</h2>
+          <p class="pv-mood">Unter Wasser zwischen Koralle und Sand. Weich, rund und ruhig.</p>
+          <div class="pv-hero">
+            <span class="mascot-figure" data-mood="neutral" role="img" aria-label="Okti"></span>
+            <div>
+              <p class="pv-hero-name display">Okti <span>Krake</span></p>
+              <p>Geduldig und verträumt. Hat acht Arme und findet zehn Finger großartig.</p>
+              <p class="muted">Hält die Tastatur mit zwei Armen von beiden Seiten.</p>
+            </div>
+          </div>
+          <ul class="pv-moods">
+            <li>
+              <span
+                class="mascot-figure"
+                data-mood="neutral"
+                role="img"
+                aria-label="Okti: Normal"
+              ></span
+              >Normal
+            </li>
+            <li>
+              <span
+                class="mascot-figure"
+                data-mood="cheer"
+                role="img"
+                aria-label="Okti: Jubelt"
+              ></span
+              >Jubelt
+            </li>
+            <li>
+              <span
+                class="mascot-figure"
+                data-mood="oops"
+                role="img"
+                aria-label="Okti: Hoppla"
+              ></span
+              >Hoppla
+            </li>
+          </ul>
+          <dl class="pv-lines">
+            <div>
+              <dt>Start</dt>
+              <dd class="speech">Ich habe acht Arme, du hast zehn Finger. Los geht es!</dd>
+            </div>
+            <div>
+              <dt>Fehler</dt>
+              <dd class="speech">Blubb. Kurz durchatmen, dann weiter.</dd>
+            </div>
+            <div>
+              <dt>Geschafft</dt>
+              <dd class="speech">Wellenstark! Das hat Spaß gemacht.</dd>
+            </div>
+          </dl>
+          <h3>Farben</h3>
+          <ul class="pv-swatches">
+            <li><span style="--c: #dcf1f2"></span>Lagune<code>#dcf1f2</code></li>
+            <li><span style="--c: #ffffff"></span>Schaum<code>#ffffff</code></li>
+            <li><span style="--c: #0d3446"></span>Tiefsee<code>#0d3446</code></li>
+            <li><span style="--c: #0b7285"></span>Petrol<code>#0b7285</code></li>
+            <li><span style="--c: #ff7f6e"></span>Koralle<code>#ff7f6e</code></li>
+            <li><span style="--c: #f3e2bf"></span>Sand<code>#f3e2bf</code></li>
+          </ul>
+          <h3>Fingerfarben</h3>
+          <ul class="pv-fingers">
+            <li><span class="f-L5"></span>kleiner Finger</li>
+            <li><span class="f-L4"></span>Ringfinger</li>
+            <li><span class="f-L3"></span>Mittelfinger</li>
+            <li><span class="f-L2"></span>Zeigefinger links</li>
+            <li><span class="f-R2"></span>Zeigefinger rechts</li>
+            <li><span class="f-T"></span>Daumen</li>
+          </ul>
+          <h3>Besonderheiten</h3>
+          <ul class="pv-signature">
+            <li>Tasten als runde Kiesel im Aquarium, unten ein Streifen Sand</li>
+            <li>Aktueller Buchstabe sitzt in einer Luftblase</li>
+            <li>Riff mit Seegras am unteren Rand</li>
+          </ul>
+        </aside>
+        <div class="pv-screen">
+          <main class="screen lesson">
+            <header class="lesson-head">
+              <button class="link" type="button">← Karte</button>
+              <div class="lesson-title">
+                <span class="world-name">Grundreihe</span>
+                <strong>Lektion 3</strong>
+                <span class="new-keys">Neu: <kbd>F</kbd><kbd>J</kbd></span>
+              </div>
+              <ol class="phases" aria-label="Übungsschritte">
+                <li class="done"></li>
+                <li class="done"></li>
+                <li class="current"></li>
+                <li></li>
+                <li></li>
+                <li></li>
+              </ol>
+            </header>
+            <section class="exercise">
+              <p class="phase-label">Mischübung</p>
+              <div class="textline">
+                <div class="tl-left">
+                  <span class="ch done">j</span><span class="ch done">a</span
+                  ><span class="ch done sp"> </span><span class="ch done">d</span
+                  ><span class="ch done had-error">a</span><span class="ch done">s</span
+                  ><span class="ch done sp"> </span><span class="ch done">a</span
+                  ><span class="ch done">l</span><span class="ch done">l</span
+                  ><span class="ch done sp"> </span>
+                </div>
+                <div class="tl-right">
+                  <span class="ch current">f</span><span class="ch todo">a</span
+                  ><span class="ch todo">s</span><span class="ch todo">s</span
+                  ><span class="ch todo sp"> </span><span class="ch todo">k</span
+                  ><span class="ch todo">a</span><span class="ch todo">l</span
+                  ><span class="ch todo">k</span><span class="ch todo sp"> </span
+                  ><span class="ch todo">l</span><span class="ch todo">a</span
+                  ><span class="ch todo">l</span><span class="ch todo">a</span
+                  ><span class="ch todo sp"> </span><span class="ch todo">a</span
+                  ><span class="ch todo">l</span><span class="ch todo">s</span
+                  ><span class="ch todo sp"> </span><span class="ch todo">d</span
+                  ><span class="ch todo">a</span><span class="ch todo sp"> </span
+                  ><span class="ch todo">l</span><span class="ch todo">a</span
+                  ><span class="ch todo">s</span><span class="ch todo">s</span
+                  ><span class="ch todo sp"> </span><span class="ch todo">s</span>
+                </div>
+              </div>
+              <div class="bar" role="progressbar" aria-valuenow="28">
+                <span class="pv-w28"></span>
+              </div>
+              <p class="hint">
+                Drück <kbd>F</kbd> mit dem <span class="finger f-L2">linken Zeigefinger</span>
+              </p>
+            </section>
+            <div class="kb-slot" data-target="KeyF" data-known="asdfjklö " data-fresh="fj"></div>
+          </main>
+          <div class="pv-done">
+            <div class="overlay-card">
+              <p class="big">Geschafft!</p>
+              <p>Weiter mit der <kbd>Leertaste</kbd></p>
+              <button class="primary" type="button">Weiter</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pv-theme" id="night" data-theme="night" aria-labelledby="h-night">
+      <div class="pv-wrap">
+        <aside class="pv-profile">
+          <h2 id="h-night">Sternennacht</h2>
+          <p class="pv-mood">Ein dunkler Himmel mit Mond. Gut für den Abend, schont die Augen.</p>
+          <div class="pv-hero">
+            <span class="mascot-figure" data-mood="neutral" role="img" aria-label="Uli"></span>
+            <div>
+              <p class="pv-hero-name display">Uli <span>Eule</span></p>
+              <p>Klug und freundlich, erklärt gern. Nachtaktiv, aber nie müde.</p>
+              <p class="muted">Sitzt auf einem Ast an der Tastaturkante.</p>
+            </div>
+          </div>
+          <ul class="pv-moods">
+            <li>
+              <span
+                class="mascot-figure"
+                data-mood="neutral"
+                role="img"
+                aria-label="Uli: Normal"
+              ></span
+              >Normal
+            </li>
+            <li>
+              <span
+                class="mascot-figure"
+                data-mood="cheer"
+                role="img"
+                aria-label="Uli: Jubelt"
+              ></span
+              >Jubelt
+            </li>
+            <li>
+              <span
+                class="mascot-figure"
+                data-mood="oops"
+                role="img"
+                aria-label="Uli: Hoppla"
+              ></span
+              >Hoppla
+            </li>
+          </ul>
+          <dl class="pv-lines">
+            <div>
+              <dt>Start</dt>
+              <dd class="speech">
+                Schau auf den Text, nicht auf die Finger. Die finden den Weg allein.
+              </dd>
+            </div>
+            <div>
+              <dt>Fehler</dt>
+              <dd class="speech">Huhu, kurz gestolpert. Langsam ist auch schnell.</dd>
+            </div>
+            <div>
+              <dt>Geschafft</dt>
+              <dd class="speech">Uhu! Das war richtig gut.</dd>
+            </div>
+          </dl>
+          <h3>Farben</h3>
+          <ul class="pv-swatches">
+            <li><span style="--c: #161a3c"></span>Nachthimmel<code>#161a3c</code></li>
+            <li><span style="--c: #232860"></span>Dämmerung<code>#232860</code></li>
+            <li><span style="--c: #f3f4ff"></span>Sternweiß<code>#f3f4ff</code></li>
+            <li><span style="--c: #ffd36b"></span>Mondgelb<code>#ffd36b</code></li>
+            <li><span style="--c: #7b6fd6"></span>Flieder<code>#7b6fd6</code></li>
+            <li><span style="--c: #1d2152"></span>Pult<code>#1d2152</code></li>
+          </ul>
+          <h3>Fingerfarben</h3>
+          <ul class="pv-fingers">
+            <li><span class="f-L5"></span>kleiner Finger</li>
+            <li><span class="f-L4"></span>Ringfinger</li>
+            <li><span class="f-L3"></span>Mittelfinger</li>
+            <li><span class="f-L2"></span>Zeigefinger links</li>
+            <li><span class="f-R2"></span>Zeigefinger rechts</li>
+            <li><span class="f-T"></span>Daumen</li>
+          </ul>
+          <h3>Besonderheiten</h3>
+          <ul class="pv-signature">
+            <li>Tasten leuchten wie kleine Laternen auf dunklem Pult</li>
+            <li>Zieltaste und aktueller Buchstabe im Mondlicht</li>
+            <li>Sternenhimmel im Hintergrund, auf breiten Bildschirmen mit Mond</li>
+          </ul>
+        </aside>
+        <div class="pv-screen">
+          <main class="screen lesson">
+            <header class="lesson-head">
+              <button class="link" type="button">← Karte</button>
+              <div class="lesson-title">
+                <span class="world-name">Grundreihe</span>
+                <strong>Lektion 3</strong>
+                <span class="new-keys">Neu: <kbd>F</kbd><kbd>J</kbd></span>
+              </div>
+              <ol class="phases" aria-label="Übungsschritte">
+                <li class="done"></li>
+                <li class="done"></li>
+                <li class="current"></li>
+                <li></li>
+                <li></li>
+                <li></li>
+              </ol>
+            </header>
+            <section class="exercise">
+              <p class="phase-label">Mischübung</p>
+              <div class="textline">
+                <div class="tl-left">
+                  <span class="ch done">j</span><span class="ch done">a</span
+                  ><span class="ch done sp"> </span><span class="ch done">d</span
+                  ><span class="ch done had-error">a</span><span class="ch done">s</span
+                  ><span class="ch done sp"> </span><span class="ch done">a</span
+                  ><span class="ch done">l</span><span class="ch done">l</span
+                  ><span class="ch done sp"> </span>
+                </div>
+                <div class="tl-right">
+                  <span class="ch current">f</span><span class="ch todo">a</span
+                  ><span class="ch todo">s</span><span class="ch todo">s</span
+                  ><span class="ch todo sp"> </span><span class="ch todo">k</span
+                  ><span class="ch todo">a</span><span class="ch todo">l</span
+                  ><span class="ch todo">k</span><span class="ch todo sp"> </span
+                  ><span class="ch todo">l</span><span class="ch todo">a</span
+                  ><span class="ch todo">l</span><span class="ch todo">a</span
+                  ><span class="ch todo sp"> </span><span class="ch todo">a</span
+                  ><span class="ch todo">l</span><span class="ch todo">s</span
+                  ><span class="ch todo sp"> </span><span class="ch todo">d</span
+                  ><span class="ch todo">a</span><span class="ch todo sp"> </span
+                  ><span class="ch todo">l</span><span class="ch todo">a</span
+                  ><span class="ch todo">s</span><span class="ch todo">s</span
+                  ><span class="ch todo sp"> </span><span class="ch todo">s</span>
+                </div>
+              </div>
+              <div class="bar" role="progressbar" aria-valuenow="28">
+                <span class="pv-w28"></span>
+              </div>
+              <p class="hint">
+                Drück <kbd>F</kbd> mit dem <span class="finger f-L2">linken Zeigefinger</span>
+              </p>
+            </section>
+            <div class="kb-slot" data-target="KeyF" data-known="asdfjklö " data-fresh="fj"></div>
+          </main>
+          <div class="pv-done">
+            <div class="overlay-card">
+              <p class="big">Geschafft!</p>
+              <p>Weiter mit der <kbd>Leertaste</kbd></p>
+              <button class="primary" type="button">Weiter</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="pv-games" id="spiele" aria-labelledby="h-spiele">
+      <div class="pv-wrap">
+        <h2 id="h-spiele">Drei Spielmodi</h2>
+        <p class="pv-lead">
+          Alle drei üben ein Zieltempo mit einem sichtbaren Zeitfenster. Das Tempo steigt in Stufen,
+          benannt nach den Tempo-Tieren aus dem Ergebnis: Schnecke, Schildkröte, Hase, Pferd,
+          Gepard. Jedes Spiel läuft in jeder Welt; die Knöpfe oben rechts schalten um.
+        </p>
+      </div>
+
+      <article class="pv-game" id="game-rally" data-theme="forest" aria-labelledby="h-rally">
+        <div class="pv-wrap">
+          <header class="pv-game-head">
+            <div>
+              <h3 id="h-rally">Ballwechsel</h3>
+              <p>
+                Buchstaben fliegen als Bälle heran. Die richtige Taste in der Schlagzone schlägt den
+                Ball zurück.
+              </p>
+            </div>
+            <div
+              class="pv-switch"
+              data-theme-switch="game-rally"
+              role="group"
+              aria-label="Welt wählen"
+            >
+              <button type="button" value="forest" aria-pressed="true">Wald</button
+              ><button type="button" value="ocean" aria-pressed="false">Meer</button
+              ><button type="button" value="night" aria-pressed="false">Nacht</button>
+            </div>
+          </header>
+          <div class="pv-game-grid">
+            <div class="game" data-game="rally">
+              <header class="game-hud">
+                <div class="hud-tempo">
+                  <span class="tempo-badge" data-animal="rabbit"></span>
+                  <div><strong>Hase</strong><small>80 Anschläge pro Minute</small></div>
+                </div>
+                <div class="hud-count"><span>Ballwechsel</span><strong>12</strong></div>
+                <div>
+                  <ol class="tempo-ladder" aria-label="Tempo-Stufen">
+                    <li class="is-done">
+                      <span
+                        class="tempo-badge"
+                        data-animal="snail"
+                        role="img"
+                        aria-label="Schnecke"
+                      ></span>
+                    </li>
+                    <li class="is-done">
+                      <span
+                        class="tempo-badge"
+                        data-animal="turtle"
+                        role="img"
+                        aria-label="Schildkröte"
+                      ></span>
+                    </li>
+                    <li class="is-current">
+                      <span
+                        class="tempo-badge"
+                        data-animal="rabbit"
+                        role="img"
+                        aria-label="Hase"
+                      ></span>
+                    </li>
+                    <li class="">
+                      <span
+                        class="tempo-badge"
+                        data-animal="horse"
+                        role="img"
+                        aria-label="Pferd"
+                      ></span>
+                    </li>
+                    <li class="">
+                      <span
+                        class="tempo-badge"
+                        data-animal="cheetah"
+                        role="img"
+                        aria-label="Gepard"
+                      ></span>
+                    </li>
+                  </ol>
+                  <p class="tempo-next">Noch 6 Treffer bis zum Pferd</p>
+                </div>
+              </header>
+              <div class="game-stage rally-court" style="--zone-x: 0.25; --window: 0.13">
+                <div class="rally-player">
+                  <span class="mascot-figure" data-mood="neutral"></span
+                  ><span class="rally-racket is-swing"></span>
+                </div>
+                <div class="rally-window"><span class="rally-window-core"></span></div>
+                <span class="rally-ball is-returned pv-freeze" style="--x: 0.3">a</span>
+                <span class="rally-ball is-active" style="--x: 0.36">f</span>
+                <span class="rally-ball is-queued" style="--x: 0.66">j</span>
+                <span class="rally-ball is-queued" style="--x: 0.86">d</span>
+                <p class="game-feedback is-perfect">Perfekt!</p>
+              </div>
+              <div
+                class="timing-meter"
+                style="--window: 0.36"
+                aria-label="Treffpunkt der letzten Schläge"
+              >
+                <span class="tm-track"></span><span class="tm-zone"></span
+                ><span class="tm-center"></span>
+                <span class="tm-hit" style="--at: -0.42; --age: 0.25"></span>
+                <span class="tm-hit" style="--at: -0.2; --age: 0.4"></span>
+                <span class="tm-hit" style="--at: 0.12; --age: 0.6"></span>
+                <span class="tm-hit" style="--at: -0.08; --age: 0.8"></span>
+                <span class="tm-hit" style="--at: 0.03"></span>
+                <span class="tm-label early">zu früh</span><span class="tm-label exact">genau</span
+                ><span class="tm-label late">zu spät</span>
+              </div>
+              <div class="kb-slot" data-target="KeyF" data-known="asdfjklö " data-fresh=""></div>
+            </div>
+            <aside class="pv-notes">
+              <dl>
+                <div>
+                  <dt>Spielidee</dt>
+                  <dd>
+                    Ein Buchstabe nach dem anderen fliegt heran. Trainiert schnelles Erkennen und
+                    den richtigen Finger für einzelne Zeichen.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Zeitfenster</dt>
+                  <dd>
+                    Die gestrichelte Zone ist das Fenster: innen perfekt, außen gut. Ihre Breite
+                    zeigt, wie viel Zeit bleibt. Der nächste Ball ist umrandet wie der aktuelle
+                    Buchstabe in der Übung.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Tempo</dt>
+                  <dd>
+                    Der Abstand der Bälle ergibt das Zieltempo. Nach einer Serie im Fenster bietet
+                    das Spiel die nächste Tempo-Stufe an. Nach mehreren Fehlschlägen geht es eine
+                    Stufe zurück, ohne Strafe.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Treffpunkt</dt>
+                  <dd>
+                    Die Leiste unter dem Feld zeigt die letzten fünf Schläge. So sieht man, ob man
+                    eher zu früh oder zu spät drückt.
+                  </dd>
+                </div>
+              </dl>
+              <h4>Rückmeldungen</h4>
+              <ul class="pv-chips">
+                <li><span class="game-feedback is-perfect">Perfekt!</span></li>
+                <li><span class="game-feedback is-good">Gut!</span></li>
+                <li><span class="game-feedback is-early">Etwas früh</span></li>
+                <li><span class="game-feedback is-late">Etwas spät</span></li>
+                <li><span class="game-feedback is-miss">Nächster Ball!</span></li>
+              </ul>
+            </aside>
+          </div>
+        </div>
+      </article>
+
+      <article class="pv-game" id="game-band" data-theme="ocean" aria-labelledby="h-band">
+        <div class="pv-wrap">
+          <header class="pv-game-head">
+            <div>
+              <h3 id="h-band">Tier-Kapelle</h3>
+              <p>
+                Notenkärtchen fallen in der Spur ihres Fingers. Wer im Takt drückt, spielt mit der
+                Band.
+              </p>
+            </div>
+            <div
+              class="pv-switch"
+              data-theme-switch="game-band"
+              role="group"
+              aria-label="Welt wählen"
+            >
+              <button type="button" value="forest" aria-pressed="false">Wald</button
+              ><button type="button" value="ocean" aria-pressed="true">Meer</button
+              ><button type="button" value="night" aria-pressed="false">Nacht</button>
+            </div>
+          </header>
+          <div class="pv-game-grid">
+            <div class="game" data-game="band">
+              <header class="game-hud">
+                <div class="hud-tempo">
+                  <span class="tempo-badge" data-animal="turtle"></span>
+                  <div><strong>Schildkröte</strong><small>60 Schläge pro Minute</small></div>
+                </div>
+                <ol class="beat-dots" aria-label="Takt">
+                  <li class="is-on"></li>
+                  <li></li>
+                  <li></li>
+                  <li></li>
+                </ol>
+                <div class="hud-count"><span>Serie</span><strong>8</strong></div>
+                <div>
+                  <ol class="tempo-ladder" aria-label="Tempo-Stufen">
+                    <li class="is-done">
+                      <span
+                        class="tempo-badge"
+                        data-animal="snail"
+                        role="img"
+                        aria-label="Schnecke"
+                      ></span>
+                    </li>
+                    <li class="is-current">
+                      <span
+                        class="tempo-badge"
+                        data-animal="turtle"
+                        role="img"
+                        aria-label="Schildkröte"
+                      ></span>
+                    </li>
+                    <li class="">
+                      <span
+                        class="tempo-badge"
+                        data-animal="rabbit"
+                        role="img"
+                        aria-label="Hase"
+                      ></span>
+                    </li>
+                    <li class="">
+                      <span
+                        class="tempo-badge"
+                        data-animal="horse"
+                        role="img"
+                        aria-label="Pferd"
+                      ></span>
+                    </li>
+                    <li class="">
+                      <span
+                        class="tempo-badge"
+                        data-animal="cheetah"
+                        role="img"
+                        aria-label="Gepard"
+                      ></span>
+                    </li>
+                  </ol>
+                  <p class="tempo-next">Noch 10 Noten bis zum Hasen</p>
+                </div>
+              </header>
+              <div class="game-stage band-stage" data-applause="2" style="--window: 0.14">
+                <div class="band-leader">
+                  <span class="mascot-figure" data-mood="cheer"></span
+                  ><span class="band-drum"></span>
+                </div>
+                <div class="band-lanes">
+                  <div class="lane" data-finger="L5">
+                    <span class="note" style="--y: 0.18">a</span><span class="lane-pad">A</span>
+                  </div>
+                  <div class="lane" data-finger="L4"><span class="lane-pad">S</span></div>
+                  <div class="lane" data-finger="L3">
+                    <span class="note" style="--y: 0.03">d</span><span class="lane-pad">D</span>
+                  </div>
+                  <div class="lane" data-finger="L2">
+                    <span class="note is-next" style="--y: 0.96">f</span
+                    ><span class="lane-pad is-hit">F</span>
+                  </div>
+                  <div class="lane" data-finger="T">
+                    <span class="note" style="--y: 0.46">␣</span><span class="lane-pad">␣</span>
+                  </div>
+                  <div class="lane" data-finger="R2">
+                    <span class="note" style="--y: 0.72">j</span><span class="lane-pad">J</span>
+                  </div>
+                  <div class="lane" data-finger="R3"><span class="lane-pad">K</span></div>
+                  <div class="lane" data-finger="R4"><span class="lane-pad">L</span></div>
+                  <div class="lane" data-finger="R5"><span class="lane-pad">Ö</span></div>
+                  <div class="band-window"></div>
+                  <div class="band-hitline"></div>
+                </div>
+                <p class="game-feedback is-good">Im Takt!</p>
+              </div>
+              <div
+                class="timing-meter"
+                style="--window: 0.36"
+                aria-label="Treffpunkt der letzten Schläge"
+              >
+                <span class="tm-track"></span><span class="tm-zone"></span
+                ><span class="tm-center"></span>
+                <span class="tm-hit" style="--at: -0.42; --age: 0.25"></span>
+                <span class="tm-hit" style="--at: -0.2; --age: 0.4"></span>
+                <span class="tm-hit" style="--at: 0.12; --age: 0.6"></span>
+                <span class="tm-hit" style="--at: -0.08; --age: 0.8"></span>
+                <span class="tm-hit" style="--at: 0.03"></span>
+                <span class="tm-label early">zu früh</span><span class="tm-label exact">genau</span
+                ><span class="tm-label late">zu spät</span>
+              </div>
+              <div class="kb-slot" data-target="KeyF" data-known="asdfjklö " data-fresh=""></div>
+            </div>
+            <aside class="pv-notes">
+              <dl>
+                <div>
+                  <dt>Spielidee</dt>
+                  <dd>
+                    Gleichmäßig tippen statt hetzen. Jede Note kommt auf einem Schlag, die Band
+                    spielt im selben Takt.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Spuren</dt>
+                  <dd>
+                    Neun Spuren wie die Hände: A S D F, Leertaste, J K L Ö. Die Farben sind die
+                    Fingerfarben der Tastatur. Das Auge lernt die Zuordnung nebenbei.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Zeitfenster</dt>
+                  <dd>
+                    Der grüne Streifen um die Taktlinie ist das Fenster. Die vier Punkte oben zeigen
+                    den Schlag, wie ein Metronom.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Tempo</dt>
+                  <dd>
+                    Tempo in Schlägen pro Minute, eine Note pro Schlag. Später auch halbe Schläge.
+                    Bei langer Serie spielt die Band voller, Noten steigen auf.
+                  </dd>
+                </div>
+              </dl>
+              <h4>Rückmeldungen</h4>
+              <ul class="pv-chips">
+                <li><span class="game-feedback is-perfect">Genau im Takt!</span></li>
+                <li><span class="game-feedback is-good">Im Takt!</span></li>
+                <li><span class="game-feedback is-early">Etwas früh</span></li>
+                <li><span class="game-feedback is-late">Etwas spät</span></li>
+                <li><span class="game-feedback is-miss">Weiterspielen!</span></li>
+              </ul>
+            </aside>
+          </div>
+        </div>
+      </article>
+
+      <article class="pv-game" id="game-race" data-theme="night" aria-labelledby="h-race">
+        <div class="pv-wrap">
+          <header class="pv-game-head">
+            <div>
+              <h3 id="h-race">Wettlauf</h3>
+              <p>
+                Ganze Wörter und Sätze tippen. Das Tempo-Tier läuft im Zieltempo voraus. Bleib neben
+                ihm im Windschatten.
+              </p>
+            </div>
+            <div
+              class="pv-switch"
+              data-theme-switch="game-race"
+              role="group"
+              aria-label="Welt wählen"
+            >
+              <button type="button" value="forest" aria-pressed="false">Wald</button
+              ><button type="button" value="ocean" aria-pressed="false">Meer</button
+              ><button type="button" value="night" aria-pressed="true">Nacht</button>
+            </div>
+          </header>
+          <div class="pv-game-grid">
+            <div class="game" data-game="race">
+              <header class="game-hud">
+                <div class="hud-tempo">
+                  <span class="tempo-badge" data-animal="rabbit"></span>
+                  <div>
+                    <strong>Lauf gegen den Hasen</strong
+                    ><small>Ziel: 80 Anschläge pro Minute</small>
+                  </div>
+                </div>
+                <div class="hud-count"><span>Im Windschatten</span><strong>82 %</strong></div>
+                <div>
+                  <ol class="tempo-ladder" aria-label="Tempo-Stufen">
+                    <li class="is-done">
+                      <span
+                        class="tempo-badge"
+                        data-animal="snail"
+                        role="img"
+                        aria-label="Schnecke"
+                      ></span>
+                    </li>
+                    <li class="is-done">
+                      <span
+                        class="tempo-badge"
+                        data-animal="turtle"
+                        role="img"
+                        aria-label="Schildkröte"
+                      ></span>
+                    </li>
+                    <li class="is-current">
+                      <span
+                        class="tempo-badge"
+                        data-animal="rabbit"
+                        role="img"
+                        aria-label="Hase"
+                      ></span>
+                    </li>
+                    <li class="">
+                      <span
+                        class="tempo-badge"
+                        data-animal="horse"
+                        role="img"
+                        aria-label="Pferd"
+                      ></span>
+                    </li>
+                    <li class="">
+                      <span
+                        class="tempo-badge"
+                        data-animal="cheetah"
+                        role="img"
+                        aria-label="Gepard"
+                      ></span>
+                    </li>
+                  </ol>
+                  <p class="tempo-next">Ab 75 % im Windschatten wartet das Pferd</p>
+                </div>
+              </header>
+              <div class="game-stage race-track" data-pace="in" style="--zone: 0.07">
+                <div class="race-lanes">
+                  <div class="race-lane">
+                    <span class="race-lane-label">Hase</span
+                    ><span
+                      class="tempo-badge race-token"
+                      data-animal="rabbit"
+                      style="--p: 0.52"
+                    ></span>
+                  </div>
+                  <div class="race-lane">
+                    <span class="race-lane-label">Du</span
+                    ><span
+                      class="mascot-figure race-token"
+                      data-mood="neutral"
+                      style="--p: 0.49"
+                    ></span>
+                  </div>
+                  <div class="race-zone" style="--p: 0.52"></div>
+                  <div class="race-marks"></div>
+                  <span class="race-flag"></span>
+                </div>
+                <p class="game-feedback is-good">Im Windschatten!</p>
+              </div>
+              <section class="exercise">
+                <div class="textline">
+                  <div class="tl-left">
+                    <span class="ch done">s</span><span class="ch done">e</span
+                    ><span class="ch done sp"> </span><span class="ch done">h</span
+                    ><span class="ch done">o</span><span class="ch done">p</span
+                    ><span class="ch done">p</span><span class="ch done">e</span
+                    ><span class="ch done">l</span><span class="ch done">t</span
+                    ><span class="ch done sp"> </span><span class="ch done">f</span
+                    ><span class="ch done">l</span><span class="ch done">i</span
+                    ><span class="ch done">n</span><span class="ch done">k</span>
+                  </div>
+                  <div class="tl-right">
+                    <span class="ch current">␣</span><span class="ch todo">ü</span
+                    ><span class="ch todo">b</span><span class="ch todo">e</span
+                    ><span class="ch todo">r</span><span class="ch todo sp"> </span
+                    ><span class="ch todo">d</span><span class="ch todo">i</span
+                    ><span class="ch todo">e</span><span class="ch todo sp"> </span
+                    ><span class="ch todo">W</span><span class="ch todo">i</span
+                    ><span class="ch todo">e</span><span class="ch todo">s</span
+                    ><span class="ch todo">e</span><span class="ch todo sp"> </span
+                    ><span class="ch todo">u</span><span class="ch todo">n</span
+                    ><span class="ch todo">d</span><span class="ch todo sp"> </span
+                    ><span class="ch todo">s</span><span class="ch todo">u</span
+                    ><span class="ch todo">c</span><span class="ch todo">h</span
+                    ><span class="ch todo">t</span><span class="ch todo sp"> </span
+                    ><span class="ch todo">f</span><span class="ch todo">r</span>
+                  </div>
+                </div>
+              </section>
+              <div class="kb-slot" data-target="KeyR" data-known="*" data-fresh=""></div>
+            </div>
+            <aside class="pv-notes">
+              <dl>
+                <div>
+                  <dt>Spielidee</dt>
+                  <dd>
+                    Fließtext wie in der normalen Übung. Jeder richtige Buchstabe bringt dich ein
+                    Stück weiter. Trainiert Ausdauer im Zieltempo.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Zeitfenster</dt>
+                  <dd>
+                    Der Windschatten ist das Fenster, nur eben über die Zeit gestreckt: Wer neben
+                    dem Tempo-Tier bleibt, trifft das Zieltempo.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Rückmeldung</dt>
+                  <dd>
+                    Zu langsam heißt „Dranbleiben!“. Zu schnell heißt „Ruhig, genau bleiben“.
+                    Genauigkeit geht vor Tempo.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Tempo</dt>
+                  <dd>
+                    Wer lange genug im Windschatten war, läuft beim nächsten Mal gegen das nächste
+                    Tempo-Tier.
+                  </dd>
+                </div>
+              </dl>
+              <h4>Rückmeldungen</h4>
+              <ul class="pv-chips">
+                <li><span class="game-feedback is-perfect">Im Windschatten!</span></li>
+                <li><span class="game-feedback is-early">Ruhig, genau bleiben</span></li>
+                <li><span class="game-feedback is-late">Dranbleiben!</span></li>
+                <li><span class="game-feedback is-good">Ziel erreicht!</span></li>
+              </ul>
+            </aside>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="pv-rules">
+      <div class="pv-wrap">
+        <h2>Regeln für alle Welten</h2>
+        <ul>
+          <li>
+            <strong>Lesbarkeit zuerst.</strong> Übungstext und Tasten bleiben in Atkinson
+            Hyperlegible, Größe und Laufrichtung der Zeile ändern sich nicht. Übungstext mindestens
+            7:1 Kontrast, geprüft mit <code>node design/tools/check-contrast.mjs</code>.
+          </li>
+          <li>
+            <strong>Fingerfarben sind fest.</strong> Jeder Finger behält in jeder Welt seine
+            Farbfamilie. Welten ändern nur die Tönung.
+          </li>
+          <li>
+            <strong>Begleiter stören nie.</strong> Sie sitzen neben oder über der Tastatur, nie auf
+            Tasten oder Text. Auf kleinen Bildschirmen verschwinden sie.
+          </li>
+          <li>
+            <strong>Freundliche Fehler.</strong> Hoppla statt Rot. Rückmeldungen sagen, was als
+            Nächstes hilft.
+          </li>
+          <li>
+            <strong>Bewegung ist abschaltbar.</strong> Bei „Bewegung reduzieren“ im System stehen
+            alle Animationen still.
+          </li>
+        </ul>
+      </div>
+    </footer>
+
+    <template id="tpl-keyboard">
+      <div class="keyboard" aria-hidden="true">
+        <div class="kb-row">
+          <div class="key f-L5" data-code="Backquote" data-char="^">^</div>
+          <div class="key f-L5" data-code="Digit1" data-char="1">1</div>
+          <div class="key f-L4" data-code="Digit2" data-char="2">2</div>
+          <div class="key f-L3" data-code="Digit3" data-char="3">3</div>
+          <div class="key f-L2" data-code="Digit4" data-char="4">4</div>
+          <div class="key f-L2" data-code="Digit5" data-char="5">5</div>
+          <div class="key f-R2" data-code="Digit6" data-char="6">6</div>
+          <div class="key f-R2" data-code="Digit7" data-char="7">7</div>
+          <div class="key f-R3" data-code="Digit8" data-char="8">8</div>
+          <div class="key f-R4" data-code="Digit9" data-char="9">9</div>
+          <div class="key f-R5" data-code="Digit0" data-char="0">0</div>
+          <div class="key f-R5" data-code="Minus" data-char="ß">ß</div>
+          <div class="key f-R5" data-code="Equal" data-char="´">´</div>
+          <div class="key f-none" data-code="Backspace" data-w="2">⌫</div>
+        </div>
+        <div class="kb-row">
+          <div class="key f-none" data-code="Tab" data-w="1.5">Tab</div>
+          <div class="key f-L5" data-code="KeyQ" data-char="q">Q</div>
+          <div class="key f-L4" data-code="KeyW" data-char="w">W</div>
+          <div class="key f-L3" data-code="KeyE" data-char="e">E</div>
+          <div class="key f-L2" data-code="KeyR" data-char="r">R</div>
+          <div class="key f-L2" data-code="KeyT" data-char="t">T</div>
+          <div class="key f-R2" data-code="KeyY" data-char="z">Z</div>
+          <div class="key f-R2" data-code="KeyU" data-char="u">U</div>
+          <div class="key f-R3" data-code="KeyI" data-char="i">I</div>
+          <div class="key f-R4" data-code="KeyO" data-char="o">O</div>
+          <div class="key f-R5" data-code="KeyP" data-char="p">P</div>
+          <div class="key f-R5" data-code="BracketLeft" data-char="ü">Ü</div>
+          <div class="key f-R5" data-code="BracketRight" data-char="+">+</div>
+          <div class="key f-none" data-code="Enter" data-w="1.5">⏎</div>
+        </div>
+        <div class="kb-row">
+          <div class="key f-none" data-code="CapsLock" data-w="1.75">⇪</div>
+          <div class="key f-L5" data-code="KeyA" data-char="a">A</div>
+          <div class="key f-L4" data-code="KeyS" data-char="s">S</div>
+          <div class="key f-L3" data-code="KeyD" data-char="d">D</div>
+          <div class="key f-L2 bump" data-code="KeyF" data-char="f">F</div>
+          <div class="key f-L2" data-code="KeyG" data-char="g">G</div>
+          <div class="key f-R2" data-code="KeyH" data-char="h">H</div>
+          <div class="key f-R2 bump" data-code="KeyJ" data-char="j">J</div>
+          <div class="key f-R3" data-code="KeyK" data-char="k">K</div>
+          <div class="key f-R4" data-code="KeyL" data-char="l">L</div>
+          <div class="key f-R5" data-code="Semicolon" data-char="ö">Ö</div>
+          <div class="key f-R5" data-code="Quote" data-char="ä">Ä</div>
+          <div class="key f-R5" data-code="Backslash" data-char="#">#</div>
+          <div class="key f-none" data-code="Enter2" data-w="1.25"></div>
+        </div>
+        <div class="kb-row">
+          <div class="key f-L5" data-code="ShiftLeft" data-w="1.25">⇧</div>
+          <div class="key f-L5" data-code="IntlBackslash" data-char="&lt;">&lt;</div>
+          <div class="key f-L5" data-code="KeyZ" data-char="y">Y</div>
+          <div class="key f-L4" data-code="KeyX" data-char="x">X</div>
+          <div class="key f-L3" data-code="KeyC" data-char="c">C</div>
+          <div class="key f-L2" data-code="KeyV" data-char="v">V</div>
+          <div class="key f-L2" data-code="KeyB" data-char="b">B</div>
+          <div class="key f-R2" data-code="KeyN" data-char="n">N</div>
+          <div class="key f-R2" data-code="KeyM" data-char="m">M</div>
+          <div class="key f-R3" data-code="Comma" data-char=",">,</div>
+          <div class="key f-R4" data-code="Period" data-char=".">.</div>
+          <div class="key f-R5" data-code="Slash" data-char="-">-</div>
+          <div class="key f-R5" data-code="ShiftRight" data-w="2.75">⇧</div>
+        </div>
+        <div class="kb-row">
+          <div class="key f-T space" data-code="Space" data-char=" " data-w="6.25"></div>
+        </div>
+      </div>
+    </template>
+    <script type="module" src="preview.js"></script>
+  </body>
+</html>
