@@ -1,6 +1,15 @@
 import { useState } from 'preact/hooks';
-import { formatCode, type AppFacade, type AppState, type ImportResult } from '../../application';
-import { AVATARS, MASCOT } from '../avatars';
+import {
+  DEFAULT_THEME,
+  formatCode,
+  type AppFacade,
+  type AppState,
+  type ImportResult,
+  type ThemeId,
+} from '../../application';
+import { AVATARS } from '../avatars';
+import { Mascot } from '../components/Mascot';
+import { ThemePicker } from '../components/ThemePicker';
 
 interface Props {
   app: AppFacade;
@@ -19,16 +28,17 @@ function NewProfileForm({
   onSubmit,
 }: {
   submitLabel: string;
-  onSubmit: (name: string, avatar: string) => void;
+  onSubmit: (name: string, avatar: string, theme: ThemeId) => void;
 }) {
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState(AVATARS[0] as string);
+  const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME);
   return (
     <form
       class="new-profile"
       onSubmit={(e) => {
         e.preventDefault();
-        if (name.trim()) onSubmit(name.trim(), avatar);
+        if (name.trim()) onSubmit(name.trim(), avatar, theme);
       }}
     >
       <label>
@@ -54,6 +64,7 @@ function NewProfileForm({
           </button>
         ))}
       </fieldset>
+      <ThemePicker value={theme} onChange={setTheme} />
       <button class="primary" type="submit" disabled={!name.trim()}>
         {submitLabel}
       </button>
@@ -78,10 +89,8 @@ export function ProfilesScreen({ app, state }: Props) {
 
   return (
     <main class="screen profiles">
-      <h1>
-        <span class="mascot" aria-hidden="true">
-          {MASCOT}
-        </span>{' '}
+      <h1 class="brand">
+        <Mascot mood="cheer" />
         tipp-fit
       </h1>
       <p class="lead">Lerne mit allen zehn Fingern zu tippen.</p>
@@ -122,7 +131,7 @@ export function ProfilesScreen({ app, state }: Props) {
           <h2>Neues Profil</h2>
           <NewProfileForm
             submitLabel="Los geht's"
-            onSubmit={(n, a) => void app.createProfile(n, a)}
+            onSubmit={(n, a, t) => void app.createProfile(n, a, t)}
           />
           {state.profiles.length > 0 && (
             <button class="link" onClick={() => setCreating(false)}>
@@ -211,7 +220,7 @@ function ImportChoices({
       {target === 'new' ? (
         <NewProfileForm
           submitLabel="Spielstand übernehmen"
-          onSubmit={(name, avatar) => void onImport({ newProfile: { name, avatar } })}
+          onSubmit={(name, avatar, theme) => void onImport({ newProfile: { name, avatar, theme } })}
         />
       ) : (
         <button class="primary" onClick={() => void onImport({ profileId: target })}>

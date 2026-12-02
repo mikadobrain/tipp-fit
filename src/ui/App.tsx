@@ -1,4 +1,5 @@
-import type { AppFacade, KeyInput } from '../application';
+import { useEffect } from 'preact/hooks';
+import { themeOf, type AppFacade, type KeyInput } from '../application';
 import { useStore } from './binding';
 import { LessonScreen } from './screens/LessonScreen';
 import { MapScreen } from './screens/MapScreen';
@@ -15,6 +16,11 @@ interface Props {
 
 export function App({ app, keyInput }: Props) {
   const state = useStore(app.store);
+  const theme = themeOf(state.profile);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   return (
     <div class="app">
@@ -33,7 +39,7 @@ export function App({ app, keyInput }: Props) {
         <LessonScreen app={app} lesson={state.lesson} keyInput={keyInput} />
       )}
       {state.screen === 'result' && state.result && (
-        <ResultScreen app={app} result={state.result} />
+        <ResultScreen app={app} result={state.result} theme={theme} />
       )}
       {state.screen === 'training-intro' && state.trainingIntro && (
         <TrainingIntroScreen app={app} intro={state.trainingIntro} />

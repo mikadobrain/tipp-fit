@@ -15,9 +15,21 @@ export interface Meta {
 
 export type ProfileMode = 'kid' | 'adult';
 
+/** Aussehen mit Begleiter (Design: Waldlichtung, Korallenriff, Sternennacht). */
+export type ThemeId = 'forest' | 'ocean' | 'night';
+export const THEMES: readonly ThemeId[] = ['forest', 'ocean', 'night'];
+export const DEFAULT_THEME: ThemeId = 'forest';
+
 export interface ProfileSettings {
   errorMode: 'block' | 'flow';
   sound: boolean;
+  /** Fehlt bei älteren Profilen, dann gilt DEFAULT_THEME. */
+  theme?: ThemeId;
+}
+
+export function themeOf(profile: Pick<Profile, 'settings'> | null | undefined): ThemeId {
+  const theme = profile?.settings.theme;
+  return theme && THEMES.includes(theme) ? theme : DEFAULT_THEME;
 }
 
 export interface Profile extends Meta {

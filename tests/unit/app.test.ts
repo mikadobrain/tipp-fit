@@ -9,7 +9,7 @@ import {
   createLocalProfileRepository,
   createLocalProgressRepository,
 } from '../../src/adapters/storage-local/local-repositories';
-import { createApp, type AppFacade } from '../../src/application';
+import { createApp, themeOf, type AppFacade } from '../../src/application';
 import { decodeProgressCode } from '../../src/domain/codec/progress-code';
 import { course, layout, memoryStorage, sentences, stroke, words } from '../helpers';
 
@@ -119,6 +119,30 @@ describe('Anwendung', () => {
     const restarted = makeApp(storage);
     await restarted.init();
     expect(restarted.store.get().profiles).toHaveLength(1);
+  });
+
+  it('merkt sich den Begleiter je Profil, auch nach einem Neustart', async () => {
+    const storage = memoryStorage();
+    const app = makeApp(storage);
+    await app.init();
+    await app.createProfile('Mia', '🦊');
+    expect(themeOf(app.store.get().profile)).toBe('forest');
+    await app.setTheme('night');
+    expect(themeOf(app.store.get().profile)).toBe('night');
+    await app.createProfile('Ben', '🐼', 'ocean');
+
+    const restarted = makeApp(storage);
+    await restarted.init();
+    const byName = Object.fromEntries(
+      restarted.store.get().profiles.map((p) => [p.name, themeOf(p)]),
+    );
+    expect(byName).toEqual({ Mia: 'night', Ben: 'ocean' });
+  });
+
+  it('nimmt für alte Profile ohne Begleiter den Fuchs', () => {
+    const settings = { errorMode: 'block' as const, sound: false };
+    expect(themeOf({ settings })).toBe('forest');
+    expect(themeOf(null)).toBe('forest');
   });
 
   it('meldet Tippfehler im Zaubercode', async () => {
