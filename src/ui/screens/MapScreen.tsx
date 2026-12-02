@@ -45,6 +45,9 @@ export function MapScreen({ app, state }: Props) {
         <button class="primary" onClick={() => app.openTraining()}>
           Fit-Training
         </button>
+        <button class="primary" onClick={() => app.openGames()}>
+          Spiele
+        </button>
         <button onClick={() => app.startWarmup()}>Aufwärmen</button>
         <button onClick={() => app.openStats()}>Statistik</button>
         <button onClick={() => void app.openTexts()}>Eigene Texte</button>

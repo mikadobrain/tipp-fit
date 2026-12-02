@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { themeOf, type AppFacade, type KeyInput } from '../application';
 import { useStore } from './binding';
+import { GameResultScreen, GameScreen, GamesScreen } from './screens/GameScreens';
 import { LessonScreen } from './screens/LessonScreen';
 import { MapScreen } from './screens/MapScreen';
 import { ProfilesScreen } from './screens/ProfilesScreen';
@@ -49,6 +50,13 @@ export function App({ app, keyInput }: Props) {
       )}
       {state.screen === 'stats' && state.stats && <StatsScreen app={app} stats={state.stats} />}
       {state.screen === 'texts' && <TextsScreen app={app} state={state} />}
+      {state.screen === 'games' && <GamesScreen app={app} state={state} />}
+      {state.screen === 'game' && state.game && (
+        <GameScreen app={app} game={state.game} keyInput={keyInput} />
+      )}
+      {state.screen === 'game-result' && state.gameResult && (
+        <GameResultScreen app={app} result={state.gameResult} />
+      )}
     </div>
   );
 }

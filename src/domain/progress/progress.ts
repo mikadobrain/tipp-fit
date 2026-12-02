@@ -2,6 +2,7 @@ import { allLessons } from '../course/course';
 import type { Course } from '../course/types';
 import type { Stars } from '../scoring/scoring';
 import type { LessonResult, Progress } from './types';
+import { mergeGames } from '../games/records';
 
 export interface AttemptResult {
   lessonIndex: number;
@@ -76,6 +77,15 @@ export function highestUnlocked(course: Course, progress: Progress): number {
   return highest;
 }
 
+/** Höchste Lektion mit mindestens einem Stern, oder null, solange keine geschafft ist. */
+export function highestCompleted(course: Course, progress: Progress): number | null {
+  let highest: number | null = null;
+  for (const { lesson } of allLessons(course)) {
+    if (starsOf(progress, lesson.index) > 0) highest = lesson.index;
+  }
+  return highest;
+}
+
 function maxOptional<K extends string>(key: K, a?: number, b?: number): Partial<Record<K, number>> {
   if (a === undefined && b === undefined) return {};
   return { [key]: Math.max(a ?? 0, b ?? 0) } as Partial<Record<K, number>>;
@@ -87,7 +97,7 @@ function maxOptional<K extends string>(key: K, a?: number, b?: number): Partial<
  */
 export function mergeProgress(
   base: Progress,
-  other: Pick<Progress, 'lessons' | 'updatedAt'>,
+  other: Pick<Progress, 'lessons' | 'updatedAt'> & Partial<Pick<Progress, 'games'>>,
 ): Progress {
   const lessons: Record<number, LessonResult> = { ...base.lessons };
   for (const [key, theirs] of Object.entries(other.lessons)) {
@@ -106,5 +116,11 @@ export function mergeProgress(
         }
       : { ...theirs, lessonIndex: index };
   }
-  return { ...base, lessons, updatedAt: Math.max(base.updatedAt, other.updatedAt) };
+  const games = mergeGames(base.games, other.games);
+  return {
+    ...base,
+    lessons,
+    ...(games ? { games } : {}),
+    updatedAt: Math.max(base.updatedAt, other.updatedAt),
+  };
 }

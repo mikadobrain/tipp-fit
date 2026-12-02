@@ -145,6 +145,57 @@ describe('Anwendung', () => {
     expect(themeOf(null)).toBe('forest');
   });
 
+  it('schaltet Spiele nach der ersten Lektion frei und merkt sich das Tempo', async () => {
+    const storage = memoryStorage();
+    const app = makeApp(storage);
+    await app.init();
+    await app.createProfile('Mia', '🦊');
+    app.startGame('rally', 0);
+    expect(app.store.get().screen).toBe('map');
+
+    app.startLesson(0);
+    playLesson(app, 200);
+    app.openGames();
+    app.startGame('rally', 0);
+    let game = app.store.get().game;
+    expect(game?.kind).toBe('beat');
+
+    // Jedes Ziel genau im Takt treffen.
+    let guard = 0;
+    while (app.store.get().screen === 'game' && guard++ < 1000) {
+      const view = app.store.get().game;
+      if (!view || view.kind !== 'beat') break;
+      const target = view.beat.targets[view.beat.next];
+      if (!target) {
+        const last = view.beat.targets[view.beat.targets.length - 1];
+        app.gameTick((last?.due ?? 0) + 50);
+        continue;
+      }
+      app.gameTick(target.due - 1);
+      app.stroke(stroke(target.char, target.due));
+    }
+    const result = app.store.get().gameResult;
+    expect(app.store.get().screen).toBe('game-result');
+    expect(result?.hits).toBe(30);
+    expect(result?.nextCpm).toBe(40);
+    expect(app.store.get().progress?.games?.rally?.cpm).toBe(40);
+
+    app.startGame('race', 0);
+    game = app.store.get().game;
+    expect(game?.kind).toBe('race');
+    if (game?.kind === 'race') {
+      let t = 0;
+      for (const ch of game.race.engine.target) app.stroke(stroke(ch, (t += 600)));
+    }
+    expect(app.store.get().screen).toBe('game-result');
+    expect(app.store.get().gameResult?.race).not.toBeNull();
+
+    const restarted = makeApp(storage);
+    await restarted.init();
+    await restarted.selectProfile(app.store.get().profile?.id ?? '');
+    expect(restarted.store.get().progress?.games?.rally?.best).toBe(40);
+  });
+
   it('meldet Tippfehler im Zaubercode', async () => {
     const app = makeApp();
     await app.init();

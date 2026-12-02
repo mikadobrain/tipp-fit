@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import {
   DEFAULT_THEME,
   formatCode,
@@ -33,6 +33,17 @@ function NewProfileForm({
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState(AVATARS[0] as string);
   const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME);
+
+  // Vorschau: die ganze Seite zeigt sofort die gewählte Welt.
+  useEffect(() => {
+    const root = document.documentElement;
+    const before = root.dataset.theme;
+    root.dataset.theme = theme;
+    return () => {
+      if (before) root.dataset.theme = before;
+    };
+  }, [theme]);
+
   return (
     <form
       class="new-profile"
@@ -41,6 +52,7 @@ function NewProfileForm({
         if (name.trim()) onSubmit(name.trim(), avatar, theme);
       }}
     >
+      <ThemePicker value={theme} onChange={setTheme} legend="Wähle deine Welt" />
       <label>
         Wie heißt du?
         <input
@@ -64,7 +76,6 @@ function NewProfileForm({
           </button>
         ))}
       </fieldset>
-      <ThemePicker value={theme} onChange={setTheme} />
       <button class="primary" type="submit" disabled={!name.trim()}>
         {submitLabel}
       </button>
