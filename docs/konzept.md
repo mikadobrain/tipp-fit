@@ -593,6 +593,8 @@ interface Profile extends Meta {
     lowercaseUntilShift: boolean;
     font: 'default' | 'dyslexia';
     theme?: 'forest' | 'ocean' | 'night';  // Begleiter-Welt, fehlt = 'forest'
+    highlightCurrent?: boolean;            // aktuellen Buchstaben hervorheben, fehlt = true
+    scrollLine?: boolean;                  // Tippzeile läuft mit, fehlt = true
   };
 }
 
@@ -874,6 +876,8 @@ Die Oberfläche zeigt eine Aufgabe pro Bildschirm, große Schrift und eine Tasta
 
 - Die Wahl der Welt ist der erste Schritt beim Anlegen des Profils, die ganze Seite zeigt sie sofort als Vorschau; auf der Karte lässt er sich über "Begleiter" wechseln. Gespeichert in `Profile.settings.theme`.
 - Technisch: `<html data-theme="…">` folgt dem aktiven Profil. Theme-CSS und Grafiken liegen unter `src/ui/theme` und `src/ui/assets`; Komponenten bleiben unverändert und greifen über ihre Klassen.
+- Tippzeile: Der Schalter "Markierung" im Kopf der Übung blendet die Hervorhebung des aktuellen Buchstabens aus. Dann ist nur das Getippte grau, der Rest in Textfarbe, ohne Rahmen oder Unterstreichung; bei einem Fehler wackelt der Buchstabe und wird rot. Gilt je Profil, auch im Wettlauf. Gespeichert in `Profile.settings.highlightCurrent`, fehlt = an.
+- Mitlaufen: Der Schalter "Mitlaufen" im Kopf der Übung schaltet zwischen mitlaufender und fester Tippzeile. Fest heißt: Der Text wird an Wortgrenzen umbrochen, höchstens 30 Zeichen je Zeile (`LINE_WIDTH`, `src/domain/text/lines.ts`). Getippt wird von links nach rechts; nach dem letzten Zeichen springt die Zeile zur nächsten. Ist Enter Teil des Vokabulars (`\n` in den `newKeys` bis zur aktuellen Lektion), steht am Zeilenende Enter statt Leerzeichen; der Text der Engine wird dazu beim Start jeder Übung umgeschrieben, ein Umschalten wirkt also ab der nächsten Übung. Die Enter-Taste im Layout erzeugt dazu `\n` (rechter kleiner Finger). Offen: Noch keine Lektion führt Enter ein; die Generatoren würden Enter heute wie einen Buchstaben mitten in Wörter setzen und müssen vor einer Enter-Lektion angepasst werden. Gilt je Profil, auch im Wettlauf (dort ohne Enter). Gespeichert in `Profile.settings.scrollLine`, fehlt = an.
 - Begleiter in drei Stimmungen: normal, jubelt (Erfolg), hoppla (null Sterne, aufmunternd). Tempo-Tiere erscheinen als Abzeichen.
 - Übungstext und Tasten bleiben in Atkinson Hyperlegible; Fingerfarben behalten in jedem Aussehen ihre Farbfamilie. `design/tools/check-contrast.mjs` prüft alle Aussehen (Text mindestens 7:1).
 - Spielmodi Ballwechsel, Tier-Kapelle und Wettlauf nutzen das Design (`src/ui/theme/games`), Regeln in Abschnitt 5 (Spielmodi).
@@ -911,7 +915,7 @@ tippdichfit/
       scoring/                  Sterne, Tempo-Stufen
       generation/               Generatoren, Gewichtung, Markov-Kette
       games/                    Spielmodi: Takt-Spiele, Wettlauf, Tempo-Regeln, Spielstände
-      text/                     Normalisierung, Segmentierung, minLesson, Sperrliste
+      text/                     Normalisierung, Segmentierung, minLesson, Sperrliste, Zeilenumbruch
       progress/                 Fortschritt, Merge-Regeln, Leitner-Plan
       codec/                    Zaubercode: Bitpacking, Crockford-Base32, CRC-8
     ports/                      Interfaces aller Ports

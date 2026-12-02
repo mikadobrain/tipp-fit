@@ -326,7 +326,17 @@ const PACE_TEXT: Record<Pace, [string, string]> = {
   ahead: ['Ruhig, genau bleiben', 'is-early'],
 };
 
-function Race({ race, now }: { race: RaceGame; now: number }) {
+function Race({
+  race,
+  now,
+  highlight,
+  scroll,
+}: {
+  race: RaceGame;
+  now: number;
+  highlight: boolean;
+  scroll: boolean;
+}) {
   const { player, animal, pace } = racePositions(race, now);
   const tier = speedAnimal(race.cpm);
   const [text, cls] =
@@ -366,6 +376,8 @@ function Race({ race, now }: { race: RaceGame; now: number }) {
           errorAt={null}
           errorPositions={race.engine.errorPositions}
           tick={race.engine.strokes.length}
+          highlight={highlight}
+          scroll={scroll}
         />
       </section>
     </>
@@ -376,10 +388,14 @@ export function GameScreen({
   app,
   game,
   keyInput,
+  highlight,
+  scroll,
 }: {
   app: AppFacade;
   game: GameView;
   keyInput: KeyInput;
+  highlight: boolean;
+  scroll: boolean;
 }) {
   const [now, setNow] = useState(() => performance.now());
   // Anteil der Laufzeit im Windschatten, nur für die Anzeige; das Ergebnis rechnet die Domäne.
@@ -479,7 +495,9 @@ export function GameScreen({
           <Band beat={game.beat} now={now} layout={app.layout} />
         )}
         {game.kind === 'beat' && <TimingMeter beat={game.beat} />}
-        {game.kind === 'race' && <Race race={game.race} now={now} />}
+        {game.kind === 'race' && (
+          <Race race={game.race} now={now} highlight={highlight} scroll={scroll} />
+        )}
         <Keyboard layout={app.layout} nextChar={nextChar} known={known} fresh={noFresh} />
       </div>
     </main>

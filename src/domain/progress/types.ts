@@ -26,11 +26,23 @@ export interface ProfileSettings {
   sound: boolean;
   /** Fehlt bei älteren Profilen, dann gilt DEFAULT_THEME. */
   theme?: ThemeId;
+  /** Aktuellen Buchstaben in der Tippzeile hervorheben. Fehlt = an. */
+  highlightCurrent?: boolean;
+  /** Tippzeile läuft mit (aktuelles Zeichen in der Mitte). Aus: feste Zeile mit Umbruch. Fehlt = an. */
+  scrollLine?: boolean;
 }
 
 export function themeOf(profile: Pick<Profile, 'settings'> | null | undefined): ThemeId {
   const theme = profile?.settings.theme;
   return theme && THEMES.includes(theme) ? theme : DEFAULT_THEME;
+}
+
+export function highlightOf(profile: Pick<Profile, 'settings'> | null | undefined): boolean {
+  return profile?.settings.highlightCurrent !== false;
+}
+
+export function scrollLineOf(profile: Pick<Profile, 'settings'> | null | undefined): boolean {
+  return profile?.settings.scrollLine !== false;
 }
 
 export interface Profile extends Meta {

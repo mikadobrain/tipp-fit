@@ -53,6 +53,8 @@ export interface KeyInputHandlers {
   onStroke(stroke: KeyStroke): void;
   onBackspace(t: number): void;
   onCapsLock(active: boolean): void;
+  /** Esc gedrückt; nur Bildschirme, die einen Abbruch anbieten, setzen das. */
+  onEscape?(): void;
 }
 
 /** Treibender Adapter: liefert normalisierte Tastenanschläge. */

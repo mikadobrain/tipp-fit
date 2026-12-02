@@ -33,7 +33,14 @@ export type { Finger, KeyDef, KeyboardLayout } from '../domain/layout/types';
 export { FINGER_NAMES, FINGER_NAMES_DATIVE, locateChar } from '../domain/layout/types';
 export type { KeyStroke } from '../domain/engine/engine';
 export type { Profile, Progress, ThemeId } from '../domain/progress/types';
-export { DEFAULT_THEME, THEMES, themeOf } from '../domain/progress/types';
+export {
+  DEFAULT_THEME,
+  THEMES,
+  highlightOf,
+  scrollLineOf,
+  themeOf,
+} from '../domain/progress/types';
+export { LINE_WIDTH, lineAt, wrapLines, type LineRange } from '../domain/text/lines';
 export {
   highestCompleted,
   isUnlocked,

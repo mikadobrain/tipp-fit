@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   allowedKeys,
   FINGER_NAMES_DATIVE,
@@ -15,21 +15,44 @@ interface Props {
   app: AppFacade;
   lesson: LessonView;
   keyInput: KeyInput;
+  /** Aktuellen Buchstaben in der Tippzeile hervorheben (Einstellung im Profil). */
+  highlight: boolean;
+  /** Tippzeile läuft mit (Einstellung im Profil). */
+  scroll: boolean;
 }
 
 function keyName(char: string): string {
   if (char === ' ') return 'Leertaste';
+  if (char === '\n') return 'Enter';
   if (char === '⇧') return 'Umschalttaste';
   return char.length === 1 && char.toUpperCase().length === 1 ? char.toUpperCase() : char;
 }
 
-export function LessonScreen({ app, lesson, keyInput }: Props) {
+export function LessonScreen({ app, lesson, keyInput, highlight, scroll }: Props) {
+  // Abbruch nur nach Nachfrage: Esc öffnet sie, ein zweites Esc bestätigt, jede andere Taste tippt weiter.
+  const [confirming, setConfirming] = useState(false);
+  const confirmingRef = useRef(false);
+  const setConfirm = (value: boolean) => {
+    confirmingRef.current = value;
+    setConfirming(value);
+  };
+
   useEffect(
     () =>
       keyInput.attach({
-        onStroke: (stroke) => app.stroke(stroke),
-        onBackspace: (t) => app.backspace(t),
+        onStroke: (stroke) => {
+          if (confirmingRef.current) setConfirm(false);
+          else app.stroke(stroke);
+        },
+        onBackspace: (t) => {
+          if (confirmingRef.current) setConfirm(false);
+          else app.backspace(t);
+        },
         onCapsLock: (active) => app.capsLock(active),
+        onEscape: () => {
+          if (confirmingRef.current) app.abortLesson();
+          else setConfirm(true);
+        },
       }),
     [app, keyInput],
   );
@@ -52,8 +75,8 @@ export function LessonScreen({ app, lesson, keyInput }: Props) {
   return (
     <main class="screen lesson">
       <header class="lesson-head">
-        <button class="link" onClick={() => app.abortLesson()}>
-          ← Karte
+        <button class="link" onClick={() => setConfirm(true)} title="Abbrechen (Esc)">
+          ✕ Abbrechen
         </button>
         <div class="lesson-title">
           {lesson.worldName && <span class="world-name">{lesson.worldName}</span>}
@@ -84,6 +107,33 @@ export function LessonScreen({ app, lesson, keyInput }: Props) {
             />
           ))}
         </ol>
+        <button
+          class="mark-toggle"
+          role="switch"
+          aria-checked={highlight}
+          title="Aktuellen Buchstaben hervorheben"
+          onClick={(e) => {
+            // Fokus abgeben, damit Leertaste und Enter weiter als Anschlag zählen.
+            e.currentTarget.blur();
+            void app.setHighlight(!highlight);
+          }}
+        >
+          <span class="switch" aria-hidden="true" />
+          Markierung
+        </button>
+        <button
+          class="mark-toggle"
+          role="switch"
+          aria-checked={scroll}
+          title="Zeile läuft beim Tippen mit"
+          onClick={(e) => {
+            e.currentTarget.blur();
+            void app.setScrollLine(!scroll);
+          }}
+        >
+          <span class="switch" aria-hidden="true" />
+          Mitlaufen
+        </button>
       </header>
 
       <section class="exercise">
@@ -94,6 +144,8 @@ export function LessonScreen({ app, lesson, keyInput }: Props) {
           errorAt={lesson.lastError?.index ?? null}
           errorPositions={engine.errorPositions}
           tick={engine.strokes.length}
+          highlight={highlight}
+          scroll={scroll}
         />
         <div class="bar" role="progressbar" aria-valuenow={Math.round(progress * 100)}>
           <span style={{ width: `${progress * 100}%` }} />
@@ -119,7 +171,7 @@ export function LessonScreen({ app, lesson, keyInput }: Props) {
 
       <Keyboard layout={app.layout} nextChar={nextChar} known={known} fresh={fresh} />
 
-      {lesson.phaseDone && (
+      {lesson.phaseDone && !confirming && (
         <div class="overlay" role="dialog" aria-live="polite">
           <div class="overlay-card">
             <p class="big">Geschafft!</p>
@@ -129,6 +181,26 @@ export function LessonScreen({ app, lesson, keyInput }: Props) {
             <button class="primary" onClick={() => app.nextPhase()}>
               Weiter
             </button>
+          </div>
+        </div>
+      )}
+
+      {confirming && (
+        <div class="overlay" role="alertdialog" aria-labelledby="abort-title">
+          <div class="overlay-card">
+            <p class="big" id="abort-title">
+              Wirklich aufhören?
+            </p>
+            <p>Diese Runde zählt dann nicht.</p>
+            <p>
+              Aufhören mit <kbd>Esc</kbd>, weiter mit jeder anderen Taste
+            </p>
+            <div class="overlay-buttons">
+              <button onClick={() => app.abortLesson()}>Aufhören</button>
+              <button class="primary" onClick={() => setConfirm(false)} autoFocus>
+                Weiter tippen
+              </button>
+            </div>
           </div>
         </div>
       )}
