@@ -19,7 +19,8 @@ interface Props {
 
 function keyName(char: string): string {
   if (char === ' ') return 'Leertaste';
-  return char.toUpperCase();
+  if (char === '⇧') return 'Umschalttaste';
+  return char.length === 1 && char.toUpperCase().length === 1 ? char.toUpperCase() : char;
 }
 
 export function LessonScreen({ app, lesson, keyInput }: Props) {
@@ -45,7 +46,8 @@ export function LessonScreen({ app, lesson, keyInput }: Props) {
   const location = nextChar !== null ? locateChar(app.layout, nextChar) : undefined;
   const finger = location?.key.finger;
   const progress = engine.target.length > 0 ? engine.pos / engine.target.length : 0;
-  const title = lesson.boss ? 'Abschlussprüfung' : `Lektion ${lesson.lessonNumber}`;
+  const title = lesson.title;
+  const needsShift = location?.level === 'shift';
 
   return (
     <main class="screen lesson">
@@ -54,13 +56,21 @@ export function LessonScreen({ app, lesson, keyInput }: Props) {
           ← Karte
         </button>
         <div class="lesson-title">
-          <span class="world-name">{lesson.worldName}</span>
+          {lesson.worldName && <span class="world-name">{lesson.worldName}</span>}
           <strong>{title}</strong>
           {lesson.newKeys.filter((k) => k !== ' ').length > 0 && (
             <span class="new-keys">
               Neu:{' '}
               {lesson.newKeys.map((k) => (
                 <kbd key={k}>{keyName(k)}</kbd>
+              ))}
+            </span>
+          )}
+          {lesson.targets.length > 0 && (
+            <span class="new-keys">
+              Ziele:{' '}
+              {lesson.targets.map((t) => (
+                <kbd key={t.value}>{t.value}</kbd>
               ))}
             </span>
           )}
@@ -93,7 +103,12 @@ export function LessonScreen({ app, lesson, keyInput }: Props) {
             <strong class="warn">Die Feststelltaste (⇪) ist an. Bitte ausschalten.</strong>
           ) : finger && nextChar !== null ? (
             <>
-              Drück <kbd>{keyName(nextChar)}</kbd> mit dem{' '}
+              {needsShift && (
+                <>
+                  Halte <kbd>⇧</kbd> mit der anderen Hand und{' '}
+                </>
+              )}
+              {needsShift ? 'drück' : 'Drück'} <kbd>{keyName(nextChar)}</kbd> mit dem{' '}
               <span class={`finger f-${finger}`}>{FINGER_NAMES_DATIVE[finger]}</span>
             </>
           ) : (

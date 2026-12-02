@@ -1,0 +1,71 @@
+/* Technische Grundgestaltung der Phase-2-Bildschirme; das eigentliche Design kommt separat. */
+.map-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.targets kbd {
+  font-size: 1.4rem;
+  margin-right: 0.4rem;
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.6rem 0;
+}
+
+table.data th,
+table.data td {
+  text-align: left;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+table.data th {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+ul.plain {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.texts label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-weight: 700;
+  margin-bottom: 0.8rem;
+}
+
+textarea {
+  font: inherit;
+  padding: 0.5rem 0.7rem;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  width: 100%;
+  resize: vertical;
+}
+
+.file-button {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 0.55em 1.1em;
+  cursor: pointer;
+  font-weight: 400 !important;
+  margin: 0 !important;
+}
+
+.file-button input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}

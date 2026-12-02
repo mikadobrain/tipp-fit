@@ -1,5 +1,5 @@
-import { allLessons, findLesson } from '../domain/course/course';
-import type { Course } from '../domain/course/types';
+import { allLessons, allowedKeys, findLesson } from '../domain/course/course';
+import { SHIFT_KEY, type Course } from '../domain/course/types';
 import {
   decodeProgressCode,
   encodeProgressCode,
@@ -17,7 +17,14 @@ import { computeMetrics, weakestKey } from '../domain/engine/metrics';
 import type { Exercise } from '../domain/generation/generators';
 import { buildLessonPlan } from '../domain/generation/lesson-plan';
 import type { KeyboardLayout } from '../domain/layout/types';
-import { isUnlocked, mergeProgress, recordAttempt, starsOf } from '../domain/progress/progress';
+import {
+  dueLessons,
+  highestUnlocked,
+  isUnlocked,
+  mergeProgress,
+  recordAttempt,
+  starsOf,
+} from '../domain/progress/progress';
 import {
   PROFILE_SCHEMA,
   PROGRESS_SCHEMA,
@@ -29,24 +36,60 @@ import {
 import { makeUlid } from '../domain/progress/ulid';
 import { sfc32 } from '../domain/random/random';
 import { speedAnimal, starsFor, type SpeedAnimal, type Stars } from '../domain/scoring/scoring';
+import {
+  emptyKeyStats,
+  updateStats,
+  weaknesses,
+  weaknessMap,
+  type ErrorKind,
+  type KeyStats,
+  type Weakness,
+} from '../domain/stats/stats';
+import {
+  segmentSentenceList,
+  segmentText,
+  segmentWordList,
+  type TextSegment,
+} from '../domain/text/segments';
+import { sourceAppliesTo, TEXT_SOURCE_SCHEMA, type TextSource } from '../domain/text/sources';
+import {
+  buildFreePlan,
+  buildTrainingPlan,
+  buildWarmup,
+  chooseTargets,
+  MIN_STROKES_FOR_TRAINING,
+  MIN_WEAKNESS_SCORE,
+  targetErrorRates,
+  updateStreaks,
+  type TrainingTarget,
+} from '../domain/training/training';
 import type {
   Clock,
   Entropy,
+  KeyStatsRepository,
   ProfileRepository,
   ProgressRepository,
   StoragePersistence,
+  TextLibraryRepository,
 } from '../ports';
 import { createStore, type Store } from './store';
 
 /** Erwachsene bekommen ein höheres Zieltempo (Konzept, Abschnitt 4). */
 const ADULT_SPEED_FACTOR = 1.5;
+/** Standardanteil eigener Texte (entschieden, Konzept Abschnitt 7). */
+export const DEFAULT_OWN_SHARE = 0.7;
+/** Obergrenze für eingefügte oder hochgeladene Texte (Zeichen). */
+export const MAX_TEXT_CHARS = 2_000_000;
 
 export interface AppDeps {
   course: Course;
   layout: KeyboardLayout;
   words: readonly string[];
+  sentences: readonly string[];
   profiles: ProfileRepository;
   progress: ProgressRepository;
+  stats: KeyStatsRepository;
+  texts: TextLibraryRepository;
   clock: Clock;
   entropy: Entropy;
   persistence: StoragePersistence;
@@ -55,15 +98,30 @@ export interface AppDeps {
   initialCode: string | null;
 }
 
-export type Screen = 'loading' | 'profiles' | 'map' | 'lesson' | 'result';
+export type Screen =
+  | 'loading'
+  | 'profiles'
+  | 'map'
+  | 'lesson'
+  | 'result'
+  | 'training-intro'
+  | 'training-result'
+  | 'stats'
+  | 'texts';
 
+export type SessionMode = 'lesson' | 'training' | 'warmup' | 'free';
+
+/** Laufende Übungssitzung: Lektion, Fit-Training, Aufwärmen oder freies Training. */
 export interface LessonView {
+  mode: SessionMode;
   lessonIndex: number;
+  title: string;
   worldName: string;
-  /** Nummer der Lektion innerhalb ihrer Welt, ab 1. */
+  /** Nummer der Lektion innerhalb ihrer Welt, ab 1 (0 bei Training). */
   lessonNumber: number;
   boss: boolean;
   newKeys: string[];
+  targets: TrainingTarget[];
   exercises: Exercise[];
   phaseIndex: number;
   engine: EngineState;
@@ -73,6 +131,8 @@ export interface LessonView {
   capsLock: boolean;
   allStrokes: StrokeRecord[];
   seed: number;
+  /** Fehlerquote je Ziel im Messlauf. */
+  before: Record<string, number>;
 }
 
 export interface ResultView {
@@ -87,6 +147,28 @@ export interface ResultView {
   nextLessonIndex: number | null;
 }
 
+export interface TrainingIntroView {
+  ready: boolean;
+  strokes: number;
+  needed: number;
+  targets: TrainingTarget[];
+}
+
+export interface TrainingResultView {
+  mode: SessionMode;
+  targets: { value: string; kind: TrainingTarget['kind']; before?: number; after?: number }[];
+  accuracy: number;
+  cpm: number;
+  animal: SpeedAnimal;
+}
+
+export interface StatsView {
+  strokes: number;
+  keys: { key: string; attempts: number; errorRate: number; latency: number }[];
+  weaknesses: Weakness[];
+  errorKinds: Record<ErrorKind, number>;
+}
+
 export interface AppState {
   screen: Screen;
   profiles: Profile[];
@@ -94,12 +176,19 @@ export interface AppState {
   progress: Progress | null;
   lesson: LessonView | null;
   result: ResultView | null;
+  trainingIntro: TrainingIntroView | null;
+  trainingResult: TrainingResultView | null;
+  stats: StatsView | null;
+  sources: TextSource[];
   pendingCode: string | null;
   notice: string | null;
 }
 
 export type ImportTarget = { newProfile: { name: string; avatar: string } } | { profileId: Id };
 export type ImportResult = { ok: true } | { ok: false; error: DecodeError };
+export type TextImportResult =
+  | { ok: true; words: number; sentences: number }
+  | { ok: false; error: 'empty' | 'tooLarge' | 'nothingUsable' };
 
 export interface AppFacade {
   readonly store: Store<AppState>;
@@ -110,7 +199,11 @@ export interface AppFacade {
   selectProfile(id: Id): Promise<void>;
   removeProfile(id: Id): Promise<void>;
   showProfiles(): void;
+  showMap(): void;
   startLesson(lessonIndex: number): void;
+  openTraining(): void;
+  startTraining(): void;
+  startWarmup(): void;
   stroke(stroke: KeyStroke): void;
   backspace(t: number): void;
   capsLock(active: boolean): void;
@@ -118,6 +211,11 @@ export interface AppFacade {
   abortLesson(): void;
   retryLesson(): void;
   continueFromResult(): void;
+  openStats(): void;
+  openTexts(): Promise<void>;
+  importText(title: string, text: string, kind: TextSource['kind']): Promise<TextImportResult>;
+  toggleSource(id: Id): Promise<void>;
+  removeSource(id: Id): Promise<void>;
   progressCode(): string | null;
   importCode(code: string, target: ImportTarget): Promise<ImportResult>;
   dismissPendingCode(): void;
@@ -125,7 +223,7 @@ export interface AppFacade {
 }
 
 export function createApp(deps: AppDeps): AppFacade {
-  const { course } = deps;
+  const { course, layout } = deps;
   const store = createStore<AppState>({
     screen: 'loading',
     profiles: [],
@@ -133,10 +231,23 @@ export function createApp(deps: AppDeps): AppFacade {
     progress: null,
     lesson: null,
     result: null,
+    trainingIntro: null,
+    trainingResult: null,
+    stats: null,
+    sources: [],
     pendingCode: deps.initialCode,
     notice: null,
   });
   let persistenceRequested = false;
+  /** Statistik des aktiven Profils; wird nach jeder Phase fortgeschrieben und gespeichert. */
+  let keyStats: KeyStats | null = null;
+  let ownSegments: TextSegment[] = [];
+  const recentUnits: string[] = [];
+
+  const builtinSegments: TextSegment[] = [
+    ...segmentWordList(deps.words, course, layout, 'builtin-words'),
+    ...segmentSentenceList(deps.sentences, course, layout, 'builtin-sentences'),
+  ];
 
   const now = () => deps.clock.now();
   const newId = () => makeUlid(now(), () => deps.entropy.randomUint32());
@@ -151,6 +262,9 @@ export function createApp(deps: AppDeps): AppFacade {
     console.error(message, error);
     store.update((s) => ({ ...s, notice: message }));
   };
+
+  const segments = () => [...builtinSegments, ...ownSegments];
+  const ownShare = () => (ownSegments.length > 0 ? DEFAULT_OWN_SHARE : 0);
 
   function emptyProgress(profileId: Id): Progress {
     return {
@@ -172,6 +286,13 @@ export function createApp(deps: AppDeps): AppFacade {
     return profiles;
   }
 
+  async function loadOwnSegments(profileId: Id): Promise<void> {
+    const sources = (await deps.texts.listSources()).filter((s) => s.deletedAt === undefined);
+    const active = sources.filter((s) => sourceAppliesTo(s, profileId)).map((s) => s.id);
+    ownSegments = active.length > 0 ? await deps.texts.segmentsOf(active) : [];
+    store.update((s) => ({ ...s, sources }));
+  }
+
   function lessonOrder(): number[] {
     return allLessons(course).map((ref) => ref.lesson.index);
   }
@@ -182,20 +303,27 @@ export function createApp(deps: AppDeps): AppFacade {
     return profile.mode === 'adult' ? Math.round(base * ADULT_SPEED_FACTOR) : base;
   }
 
-  function buildLessonView(lessonIndex: number, profile: Profile): LessonView | null {
-    const ref = findLesson(course, lessonIndex);
-    if (!ref) return null;
-    const seed = deps.entropy.randomUint32();
-    const exercises = buildLessonPlan(course, lessonIndex, deps.words, sfc32(seed));
-    const first = exercises[0];
+  function newSession(
+    mode: SessionMode,
+    lessonIndex: number,
+    exercises: Exercise[],
+    profile: Profile,
+    seed: number,
+    extra: Partial<LessonView>,
+  ): LessonView | null {
+    const playable = exercises.filter((e) => e.text.length > 0);
+    const first = playable[0];
     if (!first) return null;
     return {
+      mode,
       lessonIndex,
-      worldName: ref.world.name,
-      lessonNumber: ref.world.lessons.indexOf(ref.lesson) + 1,
-      boss: ref.lesson.boss === true,
-      newKeys: ref.lesson.newKeys,
-      exercises,
+      title: '',
+      worldName: '',
+      lessonNumber: 0,
+      boss: false,
+      newKeys: [],
+      targets: [],
+      exercises: playable,
       phaseIndex: 0,
       engine: createEngine(first.text, profile.settings.errorMode),
       phaseDone: false,
@@ -203,7 +331,48 @@ export function createApp(deps: AppDeps): AppFacade {
       capsLock: false,
       allStrokes: [],
       seed,
+      before: {},
+      ...extra,
     };
+  }
+
+  function buildLessonView(lessonIndex: number, profile: Profile): LessonView | null {
+    const ref = findLesson(course, lessonIndex);
+    if (!ref) return null;
+    const seed = deps.entropy.randomUint32();
+    const exercises = buildLessonPlan(course, lessonIndex, segments(), sfc32(seed), {
+      ownShare: ownShare(),
+      weakness: weaknessMap(keyStats),
+      recent: recentUnits,
+    });
+    const lessonNumber = ref.world.lessons.indexOf(ref.lesson) + 1;
+    const boss = ref.lesson.boss === true;
+    return newSession('lesson', lessonIndex, exercises, profile, seed, {
+      title: boss ? 'Abschlussprüfung' : `Lektion ${lessonNumber}`,
+      worldName: ref.world.name,
+      lessonNumber,
+      boss,
+      newKeys: ref.lesson.newKeys.map((k) => (k === SHIFT_KEY ? '⇧' : k)),
+    });
+  }
+
+  function ensureStats(profileId: Id): KeyStats {
+    if (!keyStats || keyStats.profileId !== profileId) {
+      keyStats = emptyKeyStats(meta(1), profileId);
+    }
+    return keyStats;
+  }
+
+  function saveStats() {
+    if (keyStats) {
+      deps.stats.save(keyStats).catch(fail('Statistik konnte nicht gespeichert werden.'));
+    }
+  }
+
+  function requestPersistence() {
+    if (persistenceRequested) return;
+    persistenceRequested = true;
+    deps.persistence.requestPersistent().catch(() => undefined);
   }
 
   function finishLesson(lesson: LessonView, engine: EngineState) {
@@ -240,23 +409,76 @@ export function createApp(deps: AppDeps): AppFacade {
         nextLessonIndex,
       },
     }));
-
     deps.progress.save(updated).catch(fail('Fortschritt konnte nicht gespeichert werden.'));
-    if (!persistenceRequested) {
-      persistenceRequested = true;
-      deps.persistence.requestPersistent().catch(() => undefined);
+    saveStats();
+    requestPersistence();
+  }
+
+  function finishTraining(lesson: LessonView, after: Record<string, number>) {
+    const metrics = computeMetrics(lesson.allStrokes);
+    if (keyStats && lesson.mode === 'training') keyStats = updateStreaks(keyStats, after, now());
+    store.update((s) => ({
+      ...s,
+      screen: 'training-result',
+      lesson: null,
+      trainingResult: {
+        mode: lesson.mode,
+        targets: lesson.targets.map((t) => ({
+          value: t.value,
+          kind: t.kind,
+          ...(lesson.before[t.value] !== undefined ? { before: lesson.before[t.value] } : {}),
+          ...(after[t.value] !== undefined ? { after: after[t.value] } : {}),
+        })),
+        accuracy: metrics.accuracy,
+        cpm: metrics.cpm,
+        animal: speedAnimal(metrics.cpm),
+      },
+    }));
+    saveStats();
+    requestPersistence();
+  }
+
+  /** Nach jeder fertigen Phase: Statistik fortschreiben, Messlauf auswerten. */
+  function onPhaseFinished(lesson: LessonView, engine: EngineState): LessonView {
+    const { profile } = store.get();
+    if (profile) {
+      keyStats = updateStats(ensureStats(profile.id), layout, engine.target, engine.strokes, now());
     }
+    const phase = lesson.exercises[lesson.phaseIndex]?.phase;
+    if (phase === 'measure') {
+      return { ...lesson, before: targetErrorRates(lesson.targets, engine.target, engine.strokes) };
+    }
+    return lesson;
   }
 
   async function activate(profile: Profile) {
     const progress = await loadProgress(profile.id);
-    store.update((s) => ({ ...s, profile, progress, screen: 'map', lesson: null, result: null }));
+    keyStats = await deps.stats.get(profile.id).catch(() => null);
+    await loadOwnSegments(profile.id).catch(fail('Eigene Texte konnten nicht geladen werden.'));
+    store.update((s) => ({
+      ...s,
+      profile,
+      progress,
+      screen: 'map',
+      lesson: null,
+      result: null,
+      trainingResult: null,
+    }));
+  }
+
+  function trainingLessonIndex(): number {
+    const { progress } = store.get();
+    return progress ? highestUnlocked(course, progress) : 0;
+  }
+
+  function allowedForTraining(): Set<string> {
+    return new Set([...allowedKeys(course, trainingLessonIndex())].filter((k) => k !== SHIFT_KEY));
   }
 
   const facade: AppFacade = {
     store,
     course,
-    layout: deps.layout,
+    layout,
 
     async init() {
       try {
@@ -273,7 +495,7 @@ export function createApp(deps: AppDeps): AppFacade {
         name: name.trim() || 'Ich',
         avatar,
         mode: 'kid',
-        layoutId: deps.layout.id,
+        layoutId: layout.id,
         settings: { errorMode: 'block', sound: false },
       };
       await deps.profiles.save(profile);
@@ -297,11 +519,86 @@ export function createApp(deps: AppDeps): AppFacade {
       store.update((s) => ({ ...s, screen: 'profiles', lesson: null, result: null }));
     },
 
+    showMap() {
+      store.update((s) => ({
+        ...s,
+        screen: 'map',
+        lesson: null,
+        result: null,
+        trainingIntro: null,
+        trainingResult: null,
+        stats: null,
+      }));
+    },
+
     startLesson(lessonIndex) {
       const { profile, progress } = store.get();
       if (!profile || !progress || !isUnlocked(course, progress, lessonIndex)) return;
       const lesson = buildLessonView(lessonIndex, profile);
       if (lesson) store.update((s) => ({ ...s, screen: 'lesson', lesson, result: null }));
+    },
+
+    openTraining() {
+      const { profile } = store.get();
+      if (!profile) return;
+      const stats = ensureStats(profile.id);
+      const ready = stats.strokes >= MIN_STROKES_FOR_TRAINING;
+      const targets = ready ? chooseTargets(stats, allowedForTraining()) : [];
+      store.update((s) => ({
+        ...s,
+        screen: 'training-intro',
+        trainingIntro: { ready, strokes: stats.strokes, needed: MIN_STROKES_FOR_TRAINING, targets },
+      }));
+    },
+
+    startTraining() {
+      const { profile, trainingIntro } = store.get();
+      if (!profile) return;
+      const stats = ensureStats(profile.id);
+      const seed = deps.entropy.randomUint32();
+      const lessonIndex = trainingLessonIndex();
+      const targets = trainingIntro?.targets ?? [];
+      const input = { course, lessonIndex, segments: segments(), stats, ownShare: ownShare() };
+      const exercises =
+        targets.length > 0
+          ? buildTrainingPlan({ ...input, targets }, sfc32(seed))
+          : buildFreePlan(input, sfc32(seed));
+      const mode: SessionMode = targets.length > 0 ? 'training' : 'free';
+      const session = newSession(mode, lessonIndex, exercises, profile, seed, {
+        title: mode === 'training' ? 'Fit-Training' : 'Freies Training',
+        targets,
+      });
+      if (session) store.update((s) => ({ ...s, screen: 'lesson', lesson: session }));
+    },
+
+    startWarmup() {
+      const { profile, progress } = store.get();
+      if (!profile || !progress) return;
+      const stats = ensureStats(profile.id);
+      const lessonIndex = trainingLessonIndex();
+      const due = dueLessons(progress, now()).flatMap(
+        (i) =>
+          findLesson(course, i)?.lesson.newKeys.filter((k) => k !== ' ' && k !== SHIFT_KEY) ?? [],
+      );
+      const weak = weaknesses(stats)
+        .slice(0, 3)
+        .map((w) => w.target.toLowerCase());
+      const seed = deps.entropy.randomUint32();
+      const exercises = buildWarmup(
+        {
+          course,
+          lessonIndex,
+          segments: segments(),
+          stats,
+          ownShare: ownShare(),
+          focus: [...new Set([...due, ...weak])],
+        },
+        sfc32(seed),
+      );
+      const session = newSession('warmup', lessonIndex, exercises, profile, seed, {
+        title: 'Aufwärmen',
+      });
+      if (session) store.update((s) => ({ ...s, screen: 'lesson', lesson: session }));
     },
 
     stroke(stroke) {
@@ -317,7 +614,7 @@ export function createApp(deps: AppDeps): AppFacade {
       const error = effects.find((e) => e.type === 'error');
       const finished = effects.some((e) => e.type === 'finished');
       const record = engine.strokes[engine.strokes.length - 1];
-      const next: LessonView = {
+      let next: LessonView = {
         ...lesson,
         engine,
         lastError:
@@ -325,9 +622,11 @@ export function createApp(deps: AppDeps): AppFacade {
         allStrokes: record ? [...lesson.allStrokes, record] : lesson.allStrokes,
       };
 
+      if (finished) next = onPhaseFinished(next, engine);
       const isLast = lesson.phaseIndex === lesson.exercises.length - 1;
       if (finished && isLast) {
-        finishLesson(next, engine);
+        if (lesson.mode === 'lesson') finishLesson(next, engine);
+        else finishTraining(next, targetErrorRates(next.targets, engine.target, engine.strokes));
         return;
       }
       store.update((s) => ({ ...s, lesson: { ...next, phaseDone: finished } }));
@@ -363,7 +662,19 @@ export function createApp(deps: AppDeps): AppFacade {
     },
 
     abortLesson() {
-      store.update((s) => ({ ...s, screen: 'map', lesson: null }));
+      const { lesson, profile } = store.get();
+      // Bereits getippte Anschläge der laufenden Phase fließen trotzdem in die Statistik.
+      if (lesson && profile && lesson.engine.strokes.length > 0 && !lesson.phaseDone) {
+        keyStats = updateStats(
+          ensureStats(profile.id),
+          layout,
+          lesson.engine.target,
+          lesson.engine.strokes,
+          now(),
+        );
+      }
+      saveStats();
+      facade.showMap();
     },
 
     retryLesson() {
@@ -376,8 +687,80 @@ export function createApp(deps: AppDeps): AppFacade {
       if (result?.nextLessonIndex !== null && result?.nextLessonIndex !== undefined) {
         facade.startLesson(result.nextLessonIndex);
       } else {
-        store.update((s) => ({ ...s, screen: 'map', result: null }));
+        facade.showMap();
       }
+    },
+
+    openStats() {
+      const { profile } = store.get();
+      if (!profile) return;
+      const stats = ensureStats(profile.id);
+      const keys = Object.entries(stats.keys)
+        .filter(([key]) => key !== ' ')
+        .map(([key, k]) => ({
+          key,
+          attempts: k.hits + k.misses,
+          errorRate: k.errorEma,
+          latency: Math.round(k.latencyEma),
+        }))
+        .sort((a, b) => b.errorRate - a.errorRate || b.latency - a.latency);
+      store.update((s) => ({
+        ...s,
+        screen: 'stats',
+        stats: {
+          strokes: stats.strokes,
+          keys,
+          weaknesses: weaknesses(stats)
+            .filter((w) => w.score >= MIN_WEAKNESS_SCORE)
+            .slice(0, 10),
+          errorKinds: stats.errorKinds,
+        },
+      }));
+    },
+
+    async openTexts() {
+      const { profile } = store.get();
+      if (profile) {
+        await loadOwnSegments(profile.id).catch(fail('Eigene Texte konnten nicht geladen werden.'));
+      }
+      store.update((s) => ({ ...s, screen: 'texts' }));
+    },
+
+    async importText(title, text, kind) {
+      const { profile } = store.get();
+      if (!profile || text.trim().length === 0) return { ok: false, error: 'empty' };
+      if (text.length > MAX_TEXT_CHARS) return { ok: false, error: 'tooLarge' };
+      const source: TextSource = {
+        ...meta(TEXT_SOURCE_SCHEMA),
+        title: title.trim() || 'Eigener Text',
+        kind,
+        profileIds: [profile.id],
+        enabled: true,
+        wordCount: 0,
+        sentenceCount: 0,
+      };
+      const parts = segmentText(text, course, layout, { sourceId: source.id, source: 'own' });
+      if (parts.length === 0) return { ok: false, error: 'nothingUsable' };
+      const words = parts.filter((p) => p.kind === 'word').length;
+      const sentences = parts.length - words;
+      await deps.texts.saveSource({ ...source, wordCount: words, sentenceCount: sentences }, parts);
+      await loadOwnSegments(profile.id);
+      requestPersistence();
+      return { ok: true, words, sentences };
+    },
+
+    async toggleSource(id) {
+      const { profile, sources } = store.get();
+      const source = sources.find((s) => s.id === id);
+      if (!source || !profile) return;
+      await deps.texts.updateSource({ ...source, enabled: !source.enabled, updatedAt: now() });
+      await loadOwnSegments(profile.id);
+    },
+
+    async removeSource(id) {
+      const { profile } = store.get();
+      await deps.texts.removeSource(id);
+      if (profile) await loadOwnSegments(profile.id);
     },
 
     progressCode() {

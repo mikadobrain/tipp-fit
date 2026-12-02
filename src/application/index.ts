@@ -2,7 +2,7 @@
  * Öffentliche Schnittstelle der Anwendungsschicht.
  * Die UI importiert ausschließlich von hier (Schichtregel "ui-nur-application").
  */
-export { createApp } from './app';
+export { createApp, MAX_TEXT_CHARS } from './app';
 export type {
   AppDeps,
   AppFacade,
@@ -12,7 +12,15 @@ export type {
   LessonView,
   ResultView,
   Screen,
+  SessionMode,
+  StatsView,
+  TextImportResult,
+  TrainingIntroView,
+  TrainingResultView,
 } from './app';
+export type { TextSource } from '../domain/text/sources';
+export type { ErrorKind, Weakness } from '../domain/stats/stats';
+export type { TrainingTarget } from '../domain/training/training';
 export type { Store } from './store';
 
 export type { KeyInput, KeyInputHandlers } from '../ports';

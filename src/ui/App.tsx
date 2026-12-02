@@ -4,6 +4,9 @@ import { LessonScreen } from './screens/LessonScreen';
 import { MapScreen } from './screens/MapScreen';
 import { ProfilesScreen } from './screens/ProfilesScreen';
 import { ResultScreen } from './screens/ResultScreen';
+import { StatsScreen } from './screens/StatsScreen';
+import { TextsScreen } from './screens/TextsScreen';
+import { TrainingIntroScreen, TrainingResultScreen } from './screens/TrainingScreens';
 
 interface Props {
   app: AppFacade;
@@ -32,6 +35,14 @@ export function App({ app, keyInput }: Props) {
       {state.screen === 'result' && state.result && (
         <ResultScreen app={app} result={state.result} />
       )}
+      {state.screen === 'training-intro' && state.trainingIntro && (
+        <TrainingIntroScreen app={app} intro={state.trainingIntro} />
+      )}
+      {state.screen === 'training-result' && state.trainingResult && (
+        <TrainingResultScreen app={app} result={state.trainingResult} />
+      )}
+      {state.screen === 'stats' && state.stats && <StatsScreen app={app} stats={state.stats} />}
+      {state.screen === 'texts' && <TextsScreen app={app} state={state} />}
     </div>
   );
 }

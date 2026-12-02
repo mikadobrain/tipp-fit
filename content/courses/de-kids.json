@@ -3,11 +3,28 @@
   "version": 1,
   "layoutId": "de-qwertz",
   "stars": [
-    { "minAccuracy": 0.9, "speedFactor": 0 },
-    { "minAccuracy": 0.95, "speedFactor": 1.0 },
-    { "minAccuracy": 0.98, "speedFactor": 1.25 }
+    {
+      "minAccuracy": 0.9,
+      "speedFactor": 0
+    },
+    {
+      "minAccuracy": 0.95,
+      "speedFactor": 1.0
+    },
+    {
+      "minAccuracy": 0.98,
+      "speedFactor": 1.25
+    }
   ],
-  "lengths": { "drill": 25, "mix": 30, "pseudo": 30, "words": 40, "test": 60, "boss": 120 },
+  "lengths": {
+    "drill": 25,
+    "mix": 30,
+    "pseudo": 30,
+    "words": 40,
+    "sentences": 60,
+    "test": 60,
+    "boss": 120
+  },
   "newKeyWeight": 2,
   "minWords": 8,
   "shiftLessonIndex": 12,
@@ -91,8 +108,150 @@
           "newKeys": ["w", "o"],
           "phases": ["intro", "drill", "mix", "pseudo", "words", "test"]
         },
-        { "id": "w2-boss", "index": 11, "newKeys": [], "boss": true, "phases": ["words", "test"] }
+        {
+          "id": "w2-boss",
+          "index": 11,
+          "newKeys": [],
+          "boss": true,
+          "phases": ["words", "test"]
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "name": "Riesenstadt",
+      "targetCpm": 50,
+      "lessons": [
+        {
+          "id": "w3-l1",
+          "index": 12,
+          "newKeys": ["Shift", "."],
+          "phases": ["intro", "drill", "mix", "words", "sentences", "test"]
+        },
+        {
+          "id": "w3-l2",
+          "index": 13,
+          "newKeys": [",", "-"],
+          "phases": ["intro", "drill", "mix", "words", "sentences", "test"]
+        },
+        {
+          "id": "w3-boss",
+          "index": 14,
+          "newKeys": [],
+          "boss": true,
+          "phases": ["words", "sentences", "test"]
+        }
+      ]
+    },
+    {
+      "id": "w4",
+      "name": "Höhle",
+      "targetCpm": 60,
+      "lessons": [
+        {
+          "id": "w4-l1",
+          "index": 15,
+          "newKeys": ["c", "m"],
+          "phases": ["intro", "drill", "mix", "words", "sentences", "test"]
+        },
+        {
+          "id": "w4-l2",
+          "index": 16,
+          "newKeys": ["b", "v"],
+          "phases": ["intro", "drill", "mix", "words", "sentences", "test"]
+        },
+        {
+          "id": "w4-l3",
+          "index": 17,
+          "newKeys": ["y", "x"],
+          "phases": ["intro", "drill", "mix", "words", "sentences", "test"]
+        },
+        {
+          "id": "w4-boss",
+          "index": 18,
+          "newKeys": [],
+          "boss": true,
+          "phases": ["words", "sentences", "test"]
+        }
+      ]
+    },
+    {
+      "id": "w5",
+      "name": "Kletterwald",
+      "targetCpm": 70,
+      "lessons": [
+        {
+          "id": "w5-l1",
+          "index": 19,
+          "newKeys": ["p", "ü"],
+          "phases": ["intro", "drill", "mix", "words", "sentences", "test"]
+        },
+        {
+          "id": "w5-l2",
+          "index": 20,
+          "newKeys": ["ä", "ß"],
+          "phases": ["intro", "drill", "mix", "words", "sentences", "test"]
+        },
+        {
+          "id": "w5-l3",
+          "index": 21,
+          "newKeys": ["q"],
+          "phases": ["intro", "drill", "mix", "words", "sentences", "test"]
+        },
+        {
+          "id": "w5-l4",
+          "index": 22,
+          "newKeys": ["?", ":", ";"],
+          "phases": ["intro", "drill", "mix", "words", "sentences", "test"]
+        },
+        {
+          "id": "w5-boss",
+          "index": 23,
+          "newKeys": [],
+          "boss": true,
+          "phases": ["words", "sentences", "test"]
+        }
+      ]
+    },
+    {
+      "id": "w6",
+      "name": "Zahlenturm",
+      "targetCpm": 70,
+      "lessons": [
+        {
+          "id": "w6-l1",
+          "index": 24,
+          "newKeys": ["1", "2", "3", "4", "5"],
+          "phases": ["intro", "drill", "mix", "words", "sentences", "test"]
+        },
+        {
+          "id": "w6-l2",
+          "index": 25,
+          "newKeys": ["6", "7", "8", "9", "0"],
+          "phases": ["intro", "drill", "mix", "words", "sentences", "test"]
+        },
+        {
+          "id": "w6-l3",
+          "index": 26,
+          "newKeys": ["!", "\"", "§", "$", "%", "&", "/", "(", ")", "="],
+          "phases": ["intro", "drill", "mix", "words", "sentences", "test"]
+        },
+        {
+          "id": "w6-boss",
+          "index": 27,
+          "newKeys": [],
+          "boss": true,
+          "phases": ["words", "sentences", "test"]
+        }
       ]
     }
-  ]
+  ],
+  "minSentences": 6,
+  "selector": {
+    "target": 1.0,
+    "fit": 0.4,
+    "familiar": 0.3,
+    "repeat": 0.8,
+    "temperature": 0.25
+  }
 }

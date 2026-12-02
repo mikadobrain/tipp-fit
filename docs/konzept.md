@@ -1,0 +1,1019 @@
+<!-- Repo-Fassung des Claude-Dokuments "tippdichfit - Technisches Konzept" (https://claude.ai/artifact/HdSnFfMjnXn2ftJBHgvJYp). Beide Fassungen werden gemeinsam aktuell gehalten; Aktualisieren mit scripts/sync-konzept.ts. -->
+
+# tippdichfit - Technisches Konzept
+
+Dec 2, 2026 · @Michael
+
+## 1. Ziel und Rahmenbedingungen
+
+tippdichfit ist ein Tipptrainer, der komplett im Browser läuft und Kindern das 10-Finger-System auf deutscher QWERTZ-Tastatur beibringt. Kein Server, Fortschritt lokal gespeichert, optional mit eigenen Texten aus Büchern, PDFs oder Webseiten.
+
+**Zielgruppe:** Kinder im Grundschul- und Unterstufenalter (8 bis 12 Jahre, bestätigt). Erwachsene über einen eigenen Modus.
+
+**Rahmenbedingungen**
+
+- Kein Backend in der ersten Ausbaustufe. Auslieferung als statische Dateien über beliebiges Static Hosting.
+- Alle Daten bleiben im Browser des Geräts. Keine Konten, kein Tracking, keine Drittanbieter-CDNs.
+- Lose Kopplung: Die Fachlogik kennt weder UI-Framework noch Speichertechnik noch Parser-Bibliotheken. Jede Bibliothek sitzt hinter einer eigenen Schnittstelle.
+- Ein leichtgewichtiges Backend muss später ergänzbar sein, ohne Fachlogik oder UI umzubauen.
+- Zielgeräte: Rechner (Windows, Mac, Linux) mit physischer Tastatur. Tablets wie das iPad sind vorerst nicht im Scope. Bildschirmtastaturen sind grundsätzlich kein Ziel, weil das 10-Finger-System physische Tasten voraussetzt.
+- Tastaturlayout: im ersten Wurf nur Deutsch QWERTZ (entschieden), in Windows- und Mac-Variante. Weitere Layouts (Schweiz, US) später über Layout-Dateien nachrüstbar.
+- Oberfläche auf Deutsch, alle Texte aus Katalogen und damit übersetzbar.
+
+**Didaktische Leitlinien**
+
+- Genauigkeit vor Tempo: Die Freischaltung hängt an der Genauigkeit, Tempo bringt nur Zusatzsterne.
+- Kurze Einheiten: Eine Lektion dauert 3 bis 6 Minuten.
+- Jede Übung wird zur Laufzeit erzeugt und ist nie zweimal gleich.
+- Belohnen statt bestrafen: Sterne, Abzeichen, sichtbarer Fortschritt, keine Verlustmeldungen.
+
+**Nicht-Ziele der ersten Ausbaustufe:** Tablets, Mehrspieler, Klassen- und Lehrkraftverwaltung, Texterkennung (OCR) für gescannte PDFs, native Apps.
+
+## 2. Architektur
+
+Die Architektur folgt dem Muster Ports & Adapters (hexagonal): Ein Fachkern in reinem TypeScript enthält alle Regeln, jede Technik (UI, Speicher, Parser, Netzwerk) hängt als austauschbarer Adapter an einer Schnittstelle (Port).
+
+```mermaid
+flowchart LR
+  subgraph treibend[Treibende Adapter]
+    UI[UI - Preact, ruft AppFacade]
+    IN[Eingabe - DOM-Tasten zu KeyStroke]
+  end
+  subgraph kern[Kern - reines TypeScript]
+    APP[application - Use Cases, AppFacade, Store]
+    DOM[domain - Kurs, Tipp-Engine, Generatoren, Selektor, Bewertung, Statistik, Zaubercode]
+    PORTS[ports - Repositories, TextExtractor, UrlFetcher, RandomSource, Clock, SoundPlayer, QrRenderer]
+  end
+  subgraph getrieben[Getriebene Adapter]
+    ST[Speicher - localStorage, IndexedDB]
+    EX[Textextraktion - pdf.js, fflate, Readability]
+    NET[Netzwerk - MediaWikiFetcher, DirectFetcher]
+    INF[Infrastruktur - Zufall, Web Audio, QR]
+  end
+  UI --> APP
+  IN --> APP
+  APP --> DOM
+  APP --> PORTS
+  ST --> PORTS
+  EX --> PORTS
+  NET --> PORTS
+  INF --> PORTS
+```
+
+`bootstrap.ts` (Composition Root) erzeugt alle Adapter und verdrahtet sie mit den Use Cases.
+
+Jeder Pfeil zeigt in Richtung der Abhängigkeit. Der Kern importiert nichts von außen, deshalb lässt sich jeder Adapter tauschen, ohne den Kern anzufassen.
+
+**Schichten**
+
+| Schicht | Inhalt | Darf importieren |
+| --- | --- | --- |
+| `domain` | Kurs, Tipp-Engine, Bewertung, Übungsgeneratoren, Textfilter, Merge-Regeln, Zaubercode | nur `domain` |
+| `ports` | TypeScript-Interfaces für alles Externe | `domain`-Typen |
+| `application` | Use Cases wie `StartLesson`, `ProcessKeystroke`, `FinishLesson`, `ImportTextSource`, `ApplyProgressCode` | `domain`, `ports` |
+| `adapters` | Implementierungen der Ports mit Bibliotheken (IndexedDB, pdf.js, fflate, Readability, Web Audio, QR) | `ports`, `domain`, Bibliotheken |
+| `ui` | Screens und Komponenten, rendert View-State | nur `application` (über `AppFacade`) |
+| `bootstrap.ts` | Composition Root: erzeugt Adapter und verdrahtet sie mit den Use Cases | alles |
+
+**Abhängigkeitsregel:** Abhängigkeiten zeigen nur nach innen. Bibliotheken werden ausschließlich in `adapters` importiert. Ein Lint-Schritt im CI (dependency-cruiser) bricht den Build, wenn eine Regel verletzt wird. Damit bleibt der Technologiewechsel ein lokaler Eingriff: neuen Adapter schreiben, eine Zeile in `bootstrap.ts` ändern.
+
+**Ports (Auszug)**
+
+```ts
+// Persistenz: ein Repository je Aggregat, immer asynchron (auch bei localStorage),
+// damit ein Remote-Adapter später ohne Signaturänderung passt.
+interface ProfileRepository {
+  list(): Promise<Profile[]>;
+  get(id: Id): Promise<Profile | null>;
+  save(profile: Profile): Promise<void>;
+  remove(id: Id): Promise<void>; // setzt deletedAt (Tombstone)
+}
+interface ProgressRepository {
+  get(profileId: Id): Promise<Progress | null>;
+  save(progress: Progress): Promise<void>;
+}
+interface KeyStatsRepository {
+  get(profileId: Id): Promise<KeyStats | null>;
+  save(stats: KeyStats): Promise<void>;
+}
+interface TextLibraryRepository {
+  listSources(profileId: Id): Promise<TextSource[]>;
+  saveSource(source: TextSource, segments: TextSegment[]): Promise<void>;
+  querySegments(q: { profileId: Id; maxLesson: number; kind: SegmentKind; limit: number }): Promise<TextSegment[]>;
+  removeSource(id: Id): Promise<void>;
+}
+
+// Textquellen
+interface TextExtractor {
+  supports(input: SourceInput): boolean;
+  extract(input: SourceInput, signal: AbortSignal): Promise<RawDocument>;
+}
+interface UrlFetcher {
+  fetchDocument(url: string, signal: AbortSignal): Promise<RawDocument>;
+}
+
+// Infrastruktur
+interface RandomSource { next(): number }          // gleichverteilt in [0, 1)
+interface Clock { now(): number }                  // Millisekunden, monoton
+interface SoundPlayer { play(cue: SoundCue): void }
+interface QrRenderer { toSvg(text: string): string }
+interface StoragePersistence { requestPersistent(): Promise<boolean> }
+```
+
+**UI-Kopplung:** Die UI spricht nur mit einer `AppFacade` (Use Cases plus beobachtbarer View-State). Der State-Container ist ein eigener, framework-neutraler `Store<T>` mit `get`, `set` und `subscribe` (rund 30 Zeilen). Ein dünner Binding-Adapter verbindet ihn mit dem UI-Framework, z.B. als Hook `useStore`. Ein Framework-Wechsel betrifft nur `ui/`.
+
+**Worker:** Rechenintensive Adapter (PDF- und EPUB-Extraktion, Segmentierung großer Texte) laufen in einem Web Worker. Die Brücke dorthin ist selbst ein Adapter, der denselben `TextExtractor`-Port erfüllt. Die UI bleibt während eines Imports bedienbar.
+
+## 3. Technologie-Stack
+
+Empfehlung: TypeScript, Vite und Preact als schlanke Basis, alle Spezialbibliotheken hinter Ports und erst bei Bedarf nachgeladen. Jede Zeile nennt den Weg, wie der Baustein später ersetzt wird.
+
+| Baustein | Empfehlung | Grund | Austauschpfad |
+| --- | --- | --- | --- |
+| Sprache | TypeScript (strict) | Ports als Interfaces, Fehler früh | - |
+| Build | Vite | schneller Dev-Server, statischer Build, Worker- und Lazy-Import-Support | nur Build-Konfiguration betroffen |
+| UI | Preact mit TSX | wenige KB, React-kompatible API | React per Alias `preact/compat`; anderes Framework: nur `ui/` neu |
+| State | eigener `Store<T>` | keine Framework-Bindung im Kern | - |
+| Speicher klein | localStorage | synchron, einfach, reicht für Profile und Fortschritt | Repository-Adapter |
+| Speicher groß | IndexedDB über `idb` (dünner Promise-Wrapper) | Texte, Statistik, Index-Abfragen | Dexie oder Remote-Repository |
+| PDF | pdf.js (`pdfjs-dist`), im Worker, lazy | verbreiteter Standard für Textextraktion | anderer `TextExtractor` |
+| EPUB | fflate (ZIP) plus `DOMParser` | EPUB ist ZIP mit XHTML; ein EPUB-Reader wie epub.js ist unnötig, weil nichts gerendert wird | JSZip |
+| Webseiten | `@mozilla/readability` plus `DOMParser` | extrahiert Haupttext aus HTML | anderer Extraktor oder Backend-Proxy |
+| Zufall | eigener seeded PRNG (sfc32 oder mulberry32) | reproduzierbar und testbar | - |
+| Segmentierung | `Intl.Segmenter` (Satz, Wort) | im Browser eingebaut, keine Bibliothek | Regex-Fallback |
+| QR-Code | kleine QR-Bibliothek ohne Abhängigkeiten (z.B. qrcode-generator) | optional, sinnvoll erst mit Tablet-Support | `QrRenderer`-Port |
+| Audio | Web Audio API | keine Bibliothek nötig | `SoundPlayer`-Port |
+| Validierung | valibot | Import-Dateien und Zaubercode prüfen, klein | zod |
+| PWA | vite-plugin-pwa (Workbox) | Manifest und Service Worker, offline | handgeschriebener Service Worker |
+| Tests | Vitest, fast-check, Playwright | Unit, Property-based, E2E inklusive WebKit | - |
+| Architekturprüfung | dependency-cruiser | erzwingt Schichtregeln im CI | eslint-plugin-boundaries |
+
+**Lizenzen:** geprüft, alle frei und für eine öffentliche Seite unkritisch (Stand npm-Registry, 02.12.2026).
+
+| Paket | Zweck | Lizenz | Wird ausgeliefert |
+| --- | --- | --- | --- |
+| preact | UI | MIT | ja |
+| idb | IndexedDB | ISC | ja |
+| fflate | EPUB entpacken | MIT | ja |
+| pdfjs-dist | PDF | Apache-2.0 | ja |
+| @mozilla/readability | Webseiten | Apache-2.0 | ja |
+| qrcode-generator | QR-Code | MIT | ja |
+| valibot | Validierung | MIT | ja |
+| ulid | IDs | MIT | ja |
+| workbox-window | PWA | MIT | ja |
+| @fontsource/atkinson-hyperlegible, @fontsource/andika | Schriften | OFL-1.1 | ja |
+| vite, vite-plugin-pwa, vitest, fast-check, dependency-cruiser | Build, Tests | MIT | nein |
+| typescript, @playwright/test | Build, Tests | Apache-2.0 | nein |
+
+Pflichten beim Ausliefern: Copyright- und Lizenzhinweise beibehalten (MIT, ISC), Lizenztext und ggf. NOTICE mitliefern (Apache-2.0), Schriften nicht einzeln verkaufen (OFL). Umsetzung: Der Build erzeugt automatisch eine Datei `third-party-licenses.txt`, verlinkt in der Info-Seite.
+
+**Bundle-Strategie:** Start-Bundle nur mit Kern, UI und Grundkurs. pdf.js, fflate, Readability und QR laden per `import()` erst, wenn jemand den Elternbereich bzw. den Import öffnet.
+
+## 4. Didaktisches Kurskonzept
+
+Der Kurs führt in 7 Welten mit 31 Lektionen von der Grundreihe über Ober- und Unterreihe, Großschreibung und Satzzeichen bis zu Ziffern und Sonderzeichen. Die Reihenfolge verbindet Fingernähe mit deutscher Buchstabenhäufigkeit, damit Kinder möglichst früh echte Wörter und Sätze tippen.
+
+**Prinzipien**
+
+- Grundstellung zuerst: Finger ruhen auf `a s d f` und `j k l ö`, die Tastmarken auf F und J dienen als Orientierung.
+- Höchstens zwei neue Tasten je Lektion, meist spiegelbildlich (gleicher Finger links und rechts).
+- Häufige Buchstaben früh: `e`, `n`, `i`, `r`, `s`, `t` kommen vor seltenen wie `q`, `x`, `y`. Deshalb macht `n` als zweithäufigster deutscher Buchstabe einen frühen Abstecher in die Unterreihe.
+- Großschreibung früh (Welt 3), weil deutsche Substantive groß geschrieben werden und Sätze sonst unnatürlich wirken.
+- Kumulativ: Jede Lektion nutzt alle bisher gelernten Tasten, neue Tasten bekommen höheres Gewicht.
+- Jede Welt endet mit einer Boss-Lektion ohne neue Tasten, die die nächste Welt freischaltet.
+
+**Lektionsfolge** (Weltnamen sind Platzhalter; im ersten Wurf sehen alle Welten gleich aus, ein Standard-Maskottchen, Design folgt später)
+
+| Welt | Nr. | Neue Tasten | Finger | Beispiele ab hier |
+| --- | --- | --- | --- | --- |
+| 1 Grundreihen-Insel | 1 | `f` `j` Leertaste | Zeigefinger, Daumen | nur Fingerübungen |
+|  | 2 | `d` `k` | Mittelfinger | nur Fingerübungen |
+|  | 3 | `s` `l` | Ringfinger | nur Fingerübungen |
+|  | 4 | `a` `ö` | kleine Finger | das, als, fall, lass |
+|  | 5 | `g` `h` | Zeigefinger seitlich | glas, hals, jagd, lag |
+|  | 6 | Boss |  | gemischte Wörter |
+| 2 Bergpfad (Oberreihe) | 7 | `e` `i` | Mittelfinger oben | die, sie, eis, geld |
+|  | 8 | `n` | rechter Zeigefinger unten | ein, nein, kind, sind |
+|  | 9 | `r` `u` | Zeigefinger oben | rad, rund, hund, frau |
+|  | 10 | `t` `z` | Zeigefinger schräg oben | zeit, satz, tier, zug |
+|  | 11 | `w` `o` | Ringfinger oben | wolf, wort, oder, dort |
+|  | 12 | Boss |  | gemischte Wörter |
+| 3 Riesenstadt (Groß) | 13 | Umschalttaste, `.` | kleine Finger (Gegenhand-Regel), rechter Ringfinger unten | Der Hund ist rund. |
+|  | 14 | `,` `-` | rechter Mittelfinger und kleiner Finger unten | Ja, die Tante ist da. |
+|  | 15 | Boss |  | erste Sätze |
+| 4 Höhle (Unterreihe) | 16 | `c` `m` | linker Mittelfinger, rechter Zeigefinger unten | ich, nicht, Schule |
+|  | 17 | `b` `v` | linker Zeigefinger unten | Baum, Vogel, viel |
+|  | 18 | `y` `x` | linker kleiner Finger und Ringfinger unten | Hexe, Taxi, Baby |
+|  | 19 | Boss |  | Sätze |
+| 5 Kletterwald (kleine Finger) | 20 | `p` `ü` | rechter kleiner Finger oben | Papier, über, grün |
+|  | 21 | `ä` `ß` | rechter kleiner Finger gestreckt | Bär, Käse, Straße |
+|  | 22 | `q` | linker kleiner Finger oben | Quelle, Qualle |
+|  | 23 | `?` `:` `;` | Umschalttaste plus `ß` `.` `,` | Wie heißt du? |
+|  | 24 | Boss |  | freie Texte |
+| 6 Zahlenturm | 25 | `1` bis `5` | linke Hand Zahlenreihe | 3 Hunde, 12 Kinder |
+|  | 26 | `6` bis `0` | rechte Hand Zahlenreihe | 1990, 75 Seiten |
+|  | 27 | `!` `"` `§` `$` `%` `&` `/` `(` `)` `=` | Umschalttaste plus Ziffer | Toll! 50 % |
+|  | 28 | Boss |  | Texte mit Zahlen |
+| 7 Geheimlabor (optional) | 29 | `@` `€` | AltGr (Windows) bzw. Wahltaste (Mac) | info@beispiel.de |
+|  | 30 | `+` `*` `#` `'` `<` `>` `\|` `~` | rechter kleiner Finger, Kombinationen | 3 + 4 = 7 |
+|  | 31 | Boss |  | Mischtexte |
+
+Welt 7 richtet sich vor allem an Erwachsene. Weil Sonderzeichen auf Mac und Windows unterschiedlich liegen, gibt es dafür zwei Layout-Dateien.
+
+**Ablauf einer Lektion**
+
+1. Vorstellen: Tastatur und Hand zeigen neue Taste und Finger. Das Kind tippt jede neue Taste fünfmal mit Anleitung, ohne Wertung.
+2. Fingerübung: Zeichengruppen aus neuen Tasten und Grundstellung, z.B. `fjf jfj ffj`.
+3. Mischübung: Gruppen aus allen bekannten Tasten, neue Tasten verstärkt.
+4. Silben und Kunstwörter: aussprechbare Kombinationen aus erlaubten Buchstaben, z.B. `laki dafo`.
+5. Wörter: echte Wörter aus Wortliste und eigenen Quellen.
+6. Sätze: ab Welt 3.
+7. Prüfung: feste Länge (im MVP 60 Zeichen, Boss 120, damit Lektionen kurz bleiben), ergibt die Sterne.
+
+Phasen 4 bis 6 laufen nur, wenn für die Lektion genug Material existiert (im MVP mindestens 8 verschiedene Wörter, sonst wären Wörter in Welt 1 kaum möglich). Sonst ersetzt der Generator sie durch Kunstwörter. Boss-Lektionen bestehen nur aus Phasen 5 bis 7. Alle Phasen speisen die Tastenstatistik, nur die Prüfung vergibt Sterne.
+
+**Bewertung und Freischaltung**
+
+| Sterne | Bedingung |
+| --- | --- |
+| 1 | Genauigkeit mindestens 90 % |
+| 2 | Genauigkeit mindestens 95 % und Zieltempo der Welt erreicht |
+| 3 | Genauigkeit mindestens 98 % und 125 % des Zieltempos |
+
+- Zieltempo für Kinder (Anschläge pro Minute): Welt 1: 30, Welt 2: 40, Welt 3: 50, Welt 4: 60, ab Welt 5: 70. Erwachsene: Faktor 1,5. Alle Werte stehen in der Kursdatei und sind ohne Codeänderung justierbar.
+- Die nächste Lektion öffnet sich ab 1 Stern, die nächste Welt ab 1 Stern in der Boss-Lektion.
+- Wiederholen geht jederzeit; gespeichert wird immer das beste Ergebnis.
+- Erwachsene können per Einstufungstest Welten überspringen.
+
+**Kurs als Daten:** Der Kurs ist eine versionierte JSON-Datei, kein Code. Der feste `index` jeder Lektion bestimmt ihre Position im Zaubercode und darf sich nie ändern; neue Lektionen werden nur angehängt.
+
+```json
+{
+  "id": "de-kids",
+  "version": 1,
+  "layoutId": "de-qwertz",
+  "scoring": { "stars": [[0.90, 0], [0.95, 1.0], [0.98, 1.25]] },
+  "worlds": [
+    {
+      "id": "w1", "name": "Grundreihen-Insel", "targetCpm": 30,
+      "lessons": [
+        { "id": "w1-l1", "index": 0, "newKeys": ["f", "j", " "], "phases": ["intro", "drill", "mix", "test"] },
+        { "id": "w1-l4", "index": 3, "newKeys": ["a", "ö"], "phases": ["intro", "drill", "mix", "pseudo", "words", "test"] },
+        { "id": "w1-boss", "index": 5, "newKeys": [], "boss": true, "phases": ["words", "test"] }
+      ]
+    }
+  ]
+}
+```
+
+## 5. Randomisierung, adaptive Übungen und Übungsmodus
+
+Jede Übung entsteht zur Laufzeit aus Generatoren, gesteuert von einem Seed: Zwei Durchgänge sehen nie gleich aus, derselbe Seed erzeugt aber exakt dieselbe Übung (für Tests und Geschwister-Challenges).
+
+**Zufallsquelle**
+
+- Eigener seeded PRNG (sfc32 oder mulberry32) hinter dem Port `RandomSource`. `Math.random()` ist nicht seedbar und wird im Kern nie verwendet.
+- Seed wird beim Start einer Übung zufällig gezogen und im Sitzungsprotokoll gespeichert.
+- Challenge-Code (optional): Lektion plus Seed als kurzer Code. Geschwister tippen dieselbe Übung und vergleichen Sterne, ganz ohne Server.
+
+**Generatoren** (je Phase eine Implementierung von `ExerciseGenerator`)
+
+```ts
+interface ExerciseContext {
+  lesson: Lesson;
+  allowedKeys: ReadonlySet<string>;   // kumulativ bis zu dieser Lektion
+  newKeys: ReadonlySet<string>;
+  keyWeights: ReadonlyMap<string, number>;
+  pool: { words: TextSegment[]; sentences: TextSegment[] };
+  recent: ReadonlySet<string>;        // zuletzt geübte Wörter
+  targetLength: number;
+}
+interface ExerciseGenerator {
+  readonly phase: Phase;
+  canGenerate(ctx: ExerciseContext): boolean;
+  generate(ctx: ExerciseContext, rng: RandomSource): Exercise;
+}
+```
+
+| Generator | Erzeugt | Regel |
+| --- | --- | --- |
+| `DrillGenerator` | Gruppen aus 2 bis 5 Zeichen, z.B. `fjf jjf` | nur neue Tasten plus Grundstellung |
+| `MixGenerator` | Gruppen aus allen erlaubten Tasten | gewichtete Ziehung nach Tastengewicht |
+| `PseudoWordGenerator` | aussprechbare Kunstwörter, z.B. `laki dafo` | Markov-Kette über deutsche Buchstabenpaare, beschränkt auf erlaubte Zeichen |
+| `WordGenerator` | echte Wörter | Auswahl über den didaktischen Selektor (unten) |
+| `SentenceGenerator` | ganze Sätze | Auswahl über den didaktischen Selektor, Länge passend zur Zielgröße |
+| `WarmupGenerator` | Aufwärmrunde | Wörter mit den schwächsten Tasten und Buchstabenpaaren |
+
+Die Buchstabenpaar-Häufigkeiten für die Kunstwörter berechnet ein Build-Skript einmalig aus dem eingebauten Korpus und legt sie als JSON ab.
+
+**Gewichtung**
+
+Jede Taste k bekommt ein Gewicht aus Neuheit und Schwäche:
+
+```latex
+w(k) = 1 + \alpha \cdot n(k) + \beta \cdot s(k)
+```
+
+- n(k) = 1 für neue Tasten der aktuellen Lektion, sonst 0.
+- s(k) zwischen 0 und 1: Schwäche aus gleitender Fehlerquote und relativer Reaktionszeit der Taste.
+- α und β stehen in der Kursdatei (Vorschlag α = 2, β = 1,5).
+- Ein Wort erhält den Mittelwert der Gewichte seiner Zeichen. Wörter werden proportional zu diesem Wert gezogen.
+
+**Regeln gegen Monotonie und Frust**
+
+- Kein Wort wiederholt sich innerhalb der letzten 20 Wörter.
+- Jede neue Taste kommt in einer Übung mindestens 8-mal vor; der Generator ergänzt sonst gezielt.
+- Keine Dreifachwiederholung gleicher Zeichen außerhalb der Fingerübung.
+- Zeilen brechen an Wortgrenzen und passen sich der Bildschirmbreite an.
+
+**Adaptives Training**
+
+- Tastenstatistik je Profil: Treffer, Fehler, gleitende Fehlerquote, gleitende Reaktionszeit, Verwechslungen (erwartet `d`, getippt `k`).
+- Aufwärmen: Vor jeder Sitzung 1 bis 2 Minuten mit den drei schwächsten Tasten.
+- Schwachstellen-Training als eigener Übungsmodus "Fit-Training" (unten).
+- Häufige Verwechslungspaare (oft spiegelbildlich, z.B. `d` und `k`) werden gezielt im Kontrast geübt: `dk kd dkd`.
+- Wiederholungsplan nach Leitner-Prinzip: Jede abgeschlossene Lektion bekommt eine Fälligkeit (1, 3, 7, 14 Tage). Fällige Lektionen fließen ins Aufwärmen ein, bei Fehlern rutscht die Fälligkeit zurück.
+
+**Statistik für Buchstabenpaare**
+
+Viele Fehler entstehen erst beim Übergang zwischen zwei Tasten. Deshalb zählt jeder Anschlag zusätzlich für das Paar aus vorigem und aktuellem Zielzeichen, z.B. `ie` oder `rt`.
+
+- Je Paar: Versuche, Fehler, gleitende Übergangszeit. Im Deutschen kommen nur wenige hundert Paare wirklich vor, die Datenmenge bleibt klein.
+- Ein Paar gilt erst ab 5 Versuchen und nur dann als schwach, wenn es deutlich schlechter ist als seine zweite Taste allein. Sonst würde ein schwaches `e` jedes Paar mit `e` schwach aussehen lassen.
+- Die Schwäche s(p) eines Paares wird wie s(k) berechnet, aber relativ zu seiner Taste. Sie fließt in den Selektor und ins Fit-Training ein.
+- Dreierkombinationen werden nicht erfasst: zu viele Möglichkeiten, zu wenig Daten je Kombination.
+
+**Fehlerarten**
+
+Jeder Fehler wird beim Auswerten einer Art zugeordnet. Die Art bestimmt, wie das Fit-Training übt.
+
+| Fehlerart | Erkennung | Übung dagegen |
+| --- | --- | --- |
+| Dreher | getippt wurde das nächste Zielzeichen (`ei` statt `ie`) | Paar und Umkehrung im Wechsel: `ie ei ie` |
+| Spiegelfehler | derselbe Finger der anderen Hand (`d` statt `k`) | Kontrastreihen: `dk kd dkd` |
+| Nachbartaste | Taste direkt daneben im Layout | Taste mit Nachbarn im Wechsel |
+| Gleicher Finger nacheinander | Paar mit demselben Finger (`rt`, `ju`), oft langsam | Paar isoliert, dann in Wörtern |
+| Sonstiges | alles andere | normale Gewichtung |
+
+**Didaktischer Selektor**
+
+Ein gemeinsamer Selektor wählt aus allen Kandidaten, eingebaut wie aus eigenen Texten, die Wörter und Sätze, die zum Lernstand und zum Übungsziel passen. Lektionen und Fit-Training nutzen denselben Mechanismus, nur mit anderen Zielen: in Lektionen die neuen Tasten, im Fit-Training die schwachen Tasten und Paare.
+
+1. Kandidaten holen: Segmente mit `minLesson` kleiner oder gleich der aktuellen Lektion (Index-Abfrage), getrennt nach Quelle.
+2. Harte Filter: nur erlaubte Zeichen, Schreibweise (klein vor der Umschalttaste), Längenband je Welt (Welt 1 und 2: 2 bis 6 Buchstaben, später bis 12), Sperrliste, nichts aus den letzten 20 Einheiten.
+3. Bewertung je Kandidat nach der Formel und Tabelle unten.
+4. Ziehung mit Zufall: Kandidaten werden proportional zu ihrer Bewertung gezogen (Softmax mit Temperatur), nicht stur der beste. Nach jeder Ziehung sinkt das Gewicht der Ziele, die schon oft genug vorkamen. So verteilt sich eine Übung auf alle Ziele.
+5. Quellenmischung: Zuerst wird die Quelle nach Mischquote gezogen (Standard 70 % eigene Texte), dann innerhalb der Quelle ausgewählt. Hat die eigene Quelle keinen Kandidaten über einem Mindestwert, springt der eingebaute Korpus ein.
+
+```latex
+score(w) = a \cdot Ziel(w) + b \cdot Passung(w) + c \cdot Bekanntheit(w) - d \cdot Wiederholung(w)
+```
+
+| Merkmal | Bedeutung | Grundlage |
+| --- | --- | --- |
+| Ziel(w) | Anteil der Zielzeichen und Zielpaare im Wort | neue Tasten bzw. Tasten- und Paarstatistik |
+| Passung(w) | Schwierigkeit knapp über dem aktuellen Können: nicht zu leicht, nicht zu schwer | Wortschwierigkeit gegen Können des Profils |
+| Bekanntheit(w) | häufige Wörter bevorzugt, seltene Eigennamen abgewertet | Häufigkeit in der Quelle und im Grundwortschatz |
+| Wiederholung(w) | gleiches Wort oder gleicher Wortstamm kürzlich geübt | Liste der zuletzt geübten Einheiten |
+
+- Wortschwierigkeit wird beim Import berechnet: Länge, Anteil Tasten außerhalb der Grundreihe, seltene Tasten, Gleich-Finger-Paare, Großbuchstaben und Satzzeichen.
+- Das Können des Profils ergibt sich aus Tempo und Genauigkeit der letzten Übungen.
+- Die Gewichte a bis d und die Temperatur stehen in der Kursdatei.
+- Sätze laufen durch denselben Selektor; ein Satz zählt mit dem Mittel seiner Wörter, im Fit-Training braucht er mindestens zwei Zielvorkommen.
+
+**Übungsmodus Fit-Training**
+
+Neben den Lektionen gibt es einen eigenen Modus, der gezielt Schwachstellen trainiert. Er ist jederzeit von der Weltkarte aus startbar, sobald genug Daten vorliegen (etwa 300 Anschläge).
+
+- Ziele: bis zu 3 Tasten und 3 Paare mit der höchsten Schwäche, dazu fällige Lektionen aus dem Wiederholungsplan. Das Kind sieht sie vorab: "Heute trainierst du: ie, k, rt".
+- Alternativ wählt das Kind selbst eine Taste oder ein Paar auf der Statistik-Tastatur.
+- Es kommen nur bereits gelernte Tasten vor, nie neue.
+
+Ablauf, insgesamt 3 bis 5 Minuten:
+
+1. Messlauf: 30 Zeichen mit den Zielen, ergibt den Ausgangswert je Ziel.
+2. Gezielte Fingerübung je nach Fehlerart (Tabelle oben), z.B. `ie ei ie` oder `dk kd`.
+3. Wörter aus dem Selektor mit hoher Zielabdeckung, bevorzugt aus eigenen Texten.
+4. Sätze aus eigenen Texten mit den Zielen, sobald alle nötigen Zeichen gelernt sind; sonst Wortreihen.
+5. Abschlusslauf wie Schritt 1, zeigt die Verbesserung je Ziel.
+
+- Belohnung: keine Sterne, die bleiben den Lektionen. Stattdessen Vorher-nachher je Ziel und ein Fit-Balken.
+- Ein Ziel, das in drei Trainings hintereinander gut lief, gilt als erledigt und fällt aus der Auswahl.
+- Zu wenig Daten: freies Training mit eigenen Texten auf dem aktuellen Niveau.
+
+## 6. Tipp-Engine
+
+Die Tipp-Engine ist eine reine Zustandsmaschine ohne DOM-Zugriff: Sie bekommt normalisierte Tastenereignisse mit Zeitstempel und liefert neuen Zustand plus Effekte. Dadurch ist sie vollständig per Unit-Test prüfbar und unabhängig vom UI-Framework.
+
+**Eingabeerfassung (Adapter `input/`)**
+
+- Ein unsichtbares, fokussiertes Eingabefeld fängt alle Tasten ab, damit keine Browser-Shortcuts oder Scrollen dazwischenfunken.
+- `keydown` liefert `event.key` (erzeugtes Zeichen) und `event.code` (physische Taste, für Fingerzuordnung und Hervorhebung).
+- Tote Tasten (`^`, `´`, `` ` ``) und Mac-Wahltasten-Kombinationen melden bei `keydown` nur `"Dead"`. Das fertige Zeichen kommt aus `compositionend` bzw. `input`. Der Adapter führt beide Wege zu einem Ereignis zusammen.
+- `event.repeat` (gehaltene Taste) wird ignoriert.
+- Zeitstempel über `performance.now()`, monoton.
+- Caps Lock über `getModifierState('CapsLock')` erkennen und freundlich darauf hinweisen.
+- Fokusverlust und Tab-Wechsel (`blur`, `visibilitychange`) pausieren die Übung.
+
+Ergebnis des Adapters:
+
+```ts
+interface KeyStroke {
+  char: string;                       // erzeugtes Zeichen, z.B. "Ä"
+  code: string;                       // physische Taste, z.B. "Quote"
+  shiftSide: 'left' | 'right' | null; // für die Gegenhand-Regel
+  t: number;                          // ms, monoton
+}
+```
+
+**Layout-Erkennung:** Die Layout-API des Browsers (`navigator.keyboard.getLayoutMap()`) gibt es nur in Chromium-Browsern. Daher wählt man das Layout beim Onboarding per Bild und bestätigt mit einem Mini-Test: "Drück das Z". Liefert die Taste `event.code === 'KeyY'`, ist es QWERTZ; bei `KeyZ` QWERTY.
+
+**Zustandsmaschine**
+
+```ts
+type EngineStatus = 'ready' | 'running' | 'paused' | 'done';
+interface EngineState {
+  target: string;
+  pos: number;
+  mode: 'block' | 'flow';
+  status: EngineStatus;
+  strokes: StrokeRecord[];   // je Anschlag: erwartet, getippt, korrekt, Latenz
+  startedAt?: number;
+  pausedMs: number;
+}
+type EngineEvent =
+  | { type: 'stroke'; stroke: KeyStroke }
+  | { type: 'backspace'; t: number }
+  | { type: 'pause' | 'resume'; t: number };
+type Effect =
+  | { type: 'correct'; index: number }
+  | { type: 'error'; index: number; expected: string; typed: string }
+  | { type: 'finished'; result: LessonMetrics };
+
+function reduce(state: EngineState, ev: EngineEvent): [EngineState, Effect[]];
+```
+
+Die UI und der `SoundPlayer` reagieren nur auf Effekte, nie direkt auf DOM-Ereignisse.
+
+**Fehlermodi**
+
+| Modus | Verhalten | Standard für |
+| --- | --- | --- |
+| Block | Falsche Taste zählt als Fehler, Cursor bleibt stehen, richtige Taste und Finger blinken. Kein Backspace nötig. | Kinder |
+| Fluss | Fehler wird markiert, Cursor läuft weiter, Backspace erlaubt. Nicht korrigierte Fehler zählen extra. | Erwachsene |
+
+**Metriken**
+
+- Anschläge pro Minute = korrekte Zeichen / aktive Minuten (Pausen abgezogen). Wörter pro Minute = Anschläge / 5, nur im Erwachsenenmodus angezeigt.
+- Genauigkeit = korrekte Anschläge / alle Anschläge.
+- Reaktionszeit je Taste = Zeit seit dem vorigen korrekten Anschlag. Werte über 2 Sekunden gelten als Denkpause und werden gekappt.
+- Verwechslungsmatrix: erwartet gegen getippt.
+- Gegenhand-Regel: Über `shiftSide` prüft die Engine, ob die Umschalttaste der anderen Hand benutzt wurde. Verstöße sind Hinweise, in Welt 3 optional Fehler.
+- Nach 5 Sekunden ohne Anschlag stoppt die Uhr automatisch.
+
+**Performance:** Die Statistik wird im Speicher gesammelt und erst am Ende der Übung geschrieben, nicht je Anschlag. Ziel: Verarbeitung eines Anschlags inklusive Darstellung unter einem Frame (16 ms).
+
+## 7. Eigene Textquellen
+
+Eigene Texte (Buch, PDF, Webseite, eingefügter Text) laufen durch eine lokale Pipeline und landen als tippbare Segmente in IndexedDB. Übungen ziehen sie bevorzugt, sobald die Buchstaben der Lektion dafür ausreichen. Die Originaldatei verlässt nie das Gerät und wird nach dem Import verworfen.
+
+**Quellenarten**
+
+| Quelle | Weg | Adapter | Einschränkung |
+| --- | --- | --- | --- |
+| Eingefügter Text | Textfeld | `PasteExtractor` | keine |
+| TXT, Markdown | Datei-Upload, Drag & Drop | `PlainTextExtractor` | UTF-8, Fallback Windows-1252 über `TextDecoder` |
+| PDF | Datei-Upload | `PdfJsExtractor` (Worker, lazy) | nur PDFs mit Textebene; gescannte PDFs brauchen OCR, nicht im ersten Wurf |
+| EPUB | Datei-Upload | `EpubExtractor` (fflate plus `DOMParser`) | DRM-geschützte EPUBs sind nicht lesbar |
+| Weblink | URL im Elternbereich | `UrlFetcher`-Kette | nur Seiten, die Abruf aus dem Browser erlauben (siehe unten) |
+| Eingebauter Korpus | mitgeliefert | `BuiltinCorpus` | nur gemeinfreie Texte (entschieden); aktuell 1318 Sätze aus Grimms Märchen (Gutenberg 77905) und Die Biene Maja (Gutenberg 21021), aufbereitet mit scripts/build-sentences.ts: alte Schreibung modernisiert oder aussortiert, Plattdeutsch und für Kinder ungeeignete Sätze gefiltert |
+
+**Pipeline**
+
+1. Import: Datei oder Text entgegennehmen, Größenlimit prüfen (Vorschlag 50 MB Datei, 20 MB entpackter Text).
+2. Extraktion im Worker: Der Format-Adapter liefert `RawDocument { title, blocks: string[] }`, also Absätze in Lesereihenfolge.
+   - PDF: `getTextContent()` je Seite, Zeilen über die y-Koordinaten rekonstruieren, wiederkehrende Kopf- und Fußzeilen sowie Seitenzahlen entfernen (Zeilen, die auf über der Hälfte der Seiten gleich vorkommen), Silbentrennung am Zeilenende zusammenführen.
+   - EPUB: ZIP entpacken, `META-INF/container.xml` lesen, OPF-Datei finden, XHTML-Dateien in Spine-Reihenfolge per `DOMParser` laden, `textContent` je Blockelement (`p`, `h1` bis `h6`, `li`). Inhaltsverzeichnis, Bilder und Fußnoten auslassen.
+   - Web: HTML per `DOMParser` parsen, Haupttext mit Readability herauslösen.
+3. Normalisierung (Tabelle unten).
+4. Segmentierung mit `Intl.Segmenter` in Sätze und Wörter, Regex als Fallback.
+5. Indexierung je Segment: benötigte Tasten, Länge, Schwierigkeit, Buchstabenpaare, Häufigkeit in der Quelle, Inhaltsfilter-Flag und `minLesson`.
+6. Speicherung der Segmente plus Quell-Metadaten in IndexedDB.
+7. Auswahl zur Übungszeit über den Index `minLesson`.
+
+**Kernidee `minLesson`:** Weil der Kurs kumulativ ist, gibt es für jedes Segment genau eine früheste Lektion, ab der alle seine Zeichen bekannt sind. Dieser Wert wird beim Import berechnet und indiziert. Die Abfrage "alle Sätze für Lektion 17" ist dann eine einfache Bereichsabfrage `minLesson <= 17`, ohne Textanalyse zur Laufzeit. Ein zweiter Wert `minLessonLower` gilt für die kleingeschriebene Variante (siehe unten). Bei neuer Kursversion werden beide Werte neu berechnet.
+
+**Normalisierung**
+
+| Original | Ersetzung |
+| --- | --- |
+| „ “ ” » « | `"` |
+| ‚ ‘ ’ › ‹ | `'` |
+| Halbgeviert- und Geviertstrich (U+2013, U+2014) | `-` |
+| Auslassungszeichen (U+2026) | `...` |
+| Ligaturen wie ﬁ, ﬂ | `fi`, `fl` |
+| geschützte und schmale Leerzeichen | normales Leerzeichen |
+| weiches Trennzeichen (U+00AD) | entfernt |
+| Emoji und Zeichen ohne Taste im Layout | Zeichen entfernt, Segment bei zu vielen Lücken verworfen |
+| mehrere Leerzeichen, Zeilenumbrüche im Absatz | ein Leerzeichen |
+
+Außerdem Unicode-Normalform NFC, damit `ä` immer ein Zeichen ist und nicht `a` plus Kombinationszeichen.
+
+**Bevorzugung eigener Texte**
+
+- Mischquote je Profil einstellbar, Standard 70 % eigene Texte (entschieden), 30 % eingebauter Korpus. Der eingebaute Anteil sorgt dafür, dass die neuen Tasten oft genug vorkommen.
+- Frühe Lektionen: Aus eigenen Texten kommen nur einzelne passende Wörter ("Wörter aus deinem Buch"), ab Welt 3 ganze Sätze.
+- Option "Kleinschreibung bis Welt 3": Texte werden kleingeschrieben, damit Wörter aus Büchern schon vor der Umschalttaste nutzbar sind.
+- Zu wenig Treffer (unter der Mindestmenge aus Abschnitt 4): automatisch eingebauter Korpus, mit Hinweis "Dein Buch hat noch zu wenige Wörter mit diesen Buchstaben".
+- Modus "Buch abtippen" ab Welt 5: Kapitel der Reihe nach, Leseposition wird gespeichert. Das verbindet Üben mit Weiterlesen.
+- Jede Quelle ist einzeln aktivierbar und einem oder allen Profilen zuordenbar.
+
+Welche Wörter und Sätze aus eigenen Texten drankommen, entscheidet der didaktische Selektor aus Abschnitt 5, in Lektionen genauso wie im Fit-Training.
+
+**Weblinks ohne Backend**
+
+Browser lassen Skripte fremde Seiten nur lesen, wenn diese per CORS-Header zustimmen. Die meisten Seiten tun das nicht. Deshalb eine Kette von Fetchern hinter dem Port `UrlFetcher`:
+
+1. `MediaWikiFetcher` für Wikipedia, Wikisource und andere MediaWiki-Seiten: Die Action API erlaubt anonyme Abrufe von jeder Herkunft, wenn der Parameter `origin=*` gesetzt ist ([MediaWiki: API:Cross-site requests](https://www.mediawiki.org/wiki/API:Cross-site_requests)). Kinderlexika auf MediaWiki-Basis vor Umsetzung einzeln prüfen.
+2. `DirectFetcher`: normales `fetch(url)`, klappt bei Seiten mit passendem `Access-Control-Allow-Origin`.
+3. Fehlschlag: Die UI bietet an, den Text auf der Seite zu markieren, zu kopieren und einzufügen.
+4. Später mit Backend: `ProxyFetcher` als eigener Abrufdienst ersetzt Schritt 2. Öffentliche CORS-Proxys werden bewusst nicht genutzt (Datenschutz, Zuverlässigkeit).
+
+**Kinderschutz und Rechte**
+
+- Quellenverwaltung und Weblinks nur im Elternbereich, gesichert durch eine einfache Sperre (Rechenaufgabe).
+- Optional, niedrige Priorität: Sperrliste unpassender Wörter, die Segmente vom Ausspielen ausschließt. Weil Eltern die Quellen auswählen, ist das Risiko gering.
+- Fremdinhalte werden ausschließlich als Text verarbeitet (`textContent`), nie als HTML eingefügt.
+- Eigene Texte bleiben lokal und werden nicht weitergegeben. Der JSON-Export enthält standardmäßig nur Quell-Metadaten, keine Texte.
+
+## 8. Datenmodell
+
+Alle veränderlichen Daten tragen von Anfang an Metadaten für Versionierung und spätere Synchronisation; statische Inhalte (Kurs, Layout, Korpus) sind versionierte JSON-Dateien im Build.
+
+**Veränderliche Daten**
+
+```ts
+type Id = string; // ULID: zeitlich sortierbar, ohne Server erzeugbar
+
+interface Meta {
+  id: Id;
+  schema: number;      // Datenformat-Version für Migrationen
+  updatedAt: number;   // ms seit Epoch
+  deviceId: string;    // zufällige Geräte-ID, einmal erzeugt
+  deletedAt?: number;  // Tombstone statt physischem Löschen
+}
+
+interface Profile extends Meta {
+  name: string;
+  avatar: string;                          // Tier-ID
+  mode: 'kid' | 'adult';
+  layoutId: 'de-qwertz' | 'de-qwertz-mac';
+  settings: {
+    errorMode: 'block' | 'flow';
+    sound: boolean;
+    userTextShare: number;                 // 0..1, Anteil eigener Texte
+    lowercaseUntilShift: boolean;
+    font: 'default' | 'dyslexia';
+  };
+}
+
+interface LessonResult {
+  lessonIndex: number;
+  stars: 0 | 1 | 2 | 3;
+  bestAccuracy: number;
+  bestCpm: number;
+  attempts: number;
+  lastPlayedAt: number;
+  dueAt?: number;                          // Wiederholungsplan
+  box?: number;                            // Leitner-Fach
+}
+
+interface Progress extends Meta {
+  profileId: Id;
+  courseId: string;
+  courseVersion: number;
+  lessons: Record<number, LessonResult>;   // Schlüssel = stabiler Lektionsindex
+  readingPositions: Record<Id, number>;    // Modus "Buch abtippen"
+}
+
+interface KeyStat {
+  hits: number;
+  misses: number;
+  errorEma: number;                        // gleitende Fehlerquote
+  latencyEma: number;                      // gleitende Reaktionszeit in ms
+  confusions: Record<string, number>;      // getipptes Zeichen -> Anzahl
+}
+interface KeyStats extends Meta {
+  profileId: Id;
+  keys: Record<string, KeyStat>;
+}
+
+interface SessionLog extends Meta {
+  profileId: Id;
+  lessonIndex: number;
+  seed: number;
+  startedAt: number;
+  durationMs: number;
+  cpm: number;
+  accuracy: number;
+  stars: 0 | 1 | 2 | 3;
+}
+
+interface TextSource extends Meta {
+  title: string;
+  kind: 'paste' | 'txt' | 'pdf' | 'epub' | 'url' | 'builtin';
+  origin?: string;                         // URL oder Dateiname
+  profileIds: Id[] | 'all';
+  enabled: boolean;
+  status: 'importing' | 'ready' | 'failed';
+  segmentCount: number;
+}
+
+interface TextSegment {
+  id: Id;
+  sourceId: Id;
+  kind: 'word' | 'sentence';
+  text: string;
+  order: number;                           // Position im Original
+  minLesson: number;                       // früheste Lektion mit allen Zeichen
+  minLessonLower: number;                  // dasselbe für Kleinschreibung
+  flagged: boolean;                        // Sperrliste getroffen
+}
+```
+
+**Statische Inhalte**
+
+```ts
+type Finger = 'L5' | 'L4' | 'L3' | 'L2' | 'T' | 'R2' | 'R3' | 'R4' | 'R5'; // 2 = Zeigefinger, 5 = kleiner Finger, T = Daumen
+
+interface KeyDef {
+  code: string;          // event.code, z.B. "KeyY" für das deutsche Z
+  base: string;          // Zeichen ohne Modifier
+  shift?: string;
+  altgr?: string;        // Windows AltGr bzw. Mac Wahltaste
+  row: 0 | 1 | 2 | 3 | 4;
+  col: number;
+  width?: number;        // für die Darstellung, 1 = Standardtaste
+  finger: Finger;
+  home?: boolean;        // Grundstellung
+  bump?: boolean;        // Tastmarke (F, J)
+}
+interface KeyboardLayout { id: string; name: string; keys: KeyDef[] }
+
+interface Lesson { id: string; index: number; newKeys: string[]; phases: Phase[]; boss?: boolean }
+interface World { id: string; name: string; targetCpm: number; lessons: Lesson[] }
+interface Course { id: string; version: number; layoutId: string; scoring: ScoringRules; worlds: World[] }
+```
+
+**Erweiterungen für Phase 2**
+
+```ts
+interface PairStat {
+  attempts: number;
+  misses: number;
+  latencyEma: number;                      // gleitende Übergangszeit in ms
+}
+type ErrorKind = 'swap' | 'mirror' | 'neighbor' | 'sameFinger' | 'other';
+
+interface KeyStats extends Meta {
+  profileId: Id;
+  keys: Record<string, KeyStat>;
+  pairs: Record<string, PairStat>;         // Schlüssel = zwei Zeichen, z.B. "ie"
+  errorKinds: Record<ErrorKind, number>;
+}
+
+interface TextSegment {
+  // ... wie oben, zusätzlich:
+  difficulty: number;                      // beim Import berechnet
+  pairs: string[];                         // enthaltene Buchstabenpaare
+  frequency: number;                       // Häufigkeit des Wortes in der Quelle
+}
+
+interface TrainingTarget { kind: 'key' | 'pair'; value: string; streak: number }
+interface TrainingLog extends Meta {
+  profileId: Id;
+  targets: TrainingTarget[];
+  before: Record<string, number>;          // Fehlerquote je Ziel im Messlauf
+  after: Record<string, number>;           // im Abschlusslauf
+}
+```
+
+**Speicherorte**
+
+| Daten | Speicher | Größenordnung |
+| --- | --- | --- |
+| Profile, Fortschritt | localStorage | wenige KB |
+| Tastenstatistik, Sitzungsprotokoll (Ringpuffer, letzte 200) | IndexedDB | unter 1 MB |
+| Textquellen und Segmente | IndexedDB, Index auf `[sourceId]` und `[kind, minLesson]` | je Buch einige MB |
+| Kurs, Layouts, Wortliste, Sätze, Buchstabenpaare | statische JSON-Dateien, nach Welten aufgeteilt und nachgeladen | gesamt wenige 100 KB |
+
+Im MVP laufen alle Repositories auf localStorage. IndexedDB kommt mit Statistik und Textimport dazu; nur die Adapter in `bootstrap.ts` ändern sich.
+
+**Migrationen:** Beim Start prüft eine Migrationskette das Feld `schema` jedes Datensatzes und hebt ihn Schritt für Schritt an (`migrations[n]` wandelt Version n in n + 1). Vor jeder Migration entsteht automatisch ein JSON-Backup im Speicher, das bei Fehler zurückgespielt wird.
+
+## 9. Persistenz, Fortschritt und Gerätewechsel
+
+Der Browser-Speicher ist Primärspeicher und schreibt automatisch nach jeder Übung. Zaubercode, Link, QR-Code und JSON-Export decken Gerätewechsel und Backup ab, alles ohne Server.
+
+**Lokale Absicherung**
+
+- Nach dem ersten Fortschritt `navigator.storage.persist()` anfragen, damit der Browser die Daten bei Speicherknappheit nicht still entfernt.
+- Safari ist der kritische Fall, auch auf dem Mac: Es löscht IndexedDB, localStorage und Service-Worker-Daten einer Seite, wenn sie sieben Safari-Nutzungstage lang nicht besucht wurde. Ausgenommen sind laut WebKit auf dem Home-Bildschirm installierte Web-Apps, also iPad und iPhone, vorerst nicht im Scope ([WebKit-Blog](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/)). Gegenmittel auf dem Rechner: persist() anfragen und Zaubercode-Hinweis. Ob eine im Dock installierte Web-App auf dem Mac ebenfalls ausgenommen ist, vor Umsetzung prüfen.
+- Nach jeder abgeschlossenen Welt erscheint ein Hinweis "Sichere deinen Fortschritt" mit Zaubercode.
+
+**Zaubercode**
+
+Der Zaubercode packt den Kernfortschritt in 16 Zeichen, die ein Kind abschreiben oder ein Elternteil fotografieren kann.
+
+| Feld | Bits | Inhalt |
+| --- | --- | --- |
+| Formatversion | 4 | Codeformat (0 bis 15) |
+| Kursversion | 4 | Kursstand, für das Mapping der Lektionen |
+| Sterne | 64 | 32 Lektionsplätze à 2 Bit (0 bis 3 Sterne), Position = Lektionsindex; 31 belegt, 1 Reserve |
+| Prüfsumme | 8 | CRC-8 über alle vorigen Bits |
+| Summe | 80 | 16 Zeichen Base32 |
+
+- Alphabet: Crockford-Base32 (ohne I, L, O, U). Die Eingabe ist tolerant: Kleinbuchstaben erlaubt, O wird als 0 gelesen, I und L als 1, Bindestriche und Leerzeichen werden ignoriert.
+- Anzeige in Vierergruppen: `K7FM-QX2P-9TRA-B4HD`.
+- Die Prüfsumme erkennt jeden einzelnen falschen Buchstaben und sehr wahrscheinlich Vertauschungen. Dann kommt eine freundliche Meldung statt eines falschen Fortschritts.
+- Freischaltungen werden aus den Sternen abgeleitet und brauchen kein eigenes Feld.
+- Name, Avatar und Tastenstatistik stehen nicht im Code. Auf dem neuen Gerät gibt man Namen und Avatar neu ein, die Statistik baut sich nach wenigen Übungen wieder auf.
+- Bei mehr als 32 Lektionen: neue Formatversion mit längerem Code, alte Codes bleiben lesbar.
+
+**Link als Spielstand**
+
+- Format: `https://<domain>/#p=K7FMQX2P9TRAB4HD`. Der Teil nach `#` wird vom Browser nie an einen Server geschickt.
+- Beim Öffnen: Dialog "Fortschritt übernehmen: als neues Profil oder in Profil X zusammenführen". Danach entfernt `history.replaceState` den Code aus der Adresszeile.
+- Der Dialog "Fortschritt sichern" zeigt den Link zum Kopieren und als Lesezeichen.
+
+**QR-Code**
+
+- Derselbe Link als QR-Code über den Port `QrRenderer`. Nutzen vor allem für Tablets, daher erst mit Tablet-Support (Phase 4).
+- Druckbare Fortschrittskarte: Name, Avatar, Sterne je Welt, Zaubercode und QR-Code auf einer Seite (Druck-CSS).
+
+**JSON-Export und Import**
+
+- Datei `tippdichfit-<name>-<datum>.json` mit allen Profilen, Fortschritt, Tastenstatistik und Sitzungsprotokoll.
+- Kopf: `{ "format": "tippdichfit-export", "schema": 1, "exportedAt": … }`. Beim Import prüft ein Schema-Validator (valibot) die Struktur, danach laufen Migrationen und Merge.
+- Textquellen nur als Metadaten; Option "mit Texten exportieren" für den eigenen Gerätewechsel.
+
+**Merge-Regeln** (gleich für Code, Link, JSON und später Sync)
+
+| Daten | Regel |
+| --- | --- |
+| Sterne, Bestwerte je Lektion | Maximum |
+| Versuche je Lektion | Maximum (verhindert Doppelzählung bei wiederholtem Import) |
+| Tastenstatistik | neuerer Datensatz gewinnt (`updatedAt`) |
+| Sitzungsprotokoll | Vereinigung über `id` |
+| Profil-Einstellungen | neuerer Datensatz gewinnt |
+| gelöschte Datensätze | Tombstone gewinnt, wenn jünger als die letzte Änderung |
+
+Alle Regeln sind idempotent und reihenfolgeunabhängig: Derselbe Import zweimal ergibt dasselbe Ergebnis. Genau diese Eigenschaft braucht später auch eine Synchronisation.
+
+## 10. Backend-Fähigkeit
+
+Ein Backend lässt sich später als zusätzlicher Adapter ergänzen, ohne Fachkern oder UI umzubauen. Die Voraussetzungen kosten heute fast nichts und sind ab dem MVP Pflicht.
+
+**Heute schon umgesetzt**
+
+- IDs als ULID im Client erzeugt; kein Server muss IDs vergeben.
+- Jeder Datensatz trägt `updatedAt`, `deviceId`, `schema` und ggf. `deletedAt`.
+- Löschen setzt einen Tombstone, damit eine Löschung später auf andere Geräte übertragbar ist.
+- Merge-Regeln sind idempotent und reihenfolgeunabhängig (Abschnitt 9).
+- Alle Repository-Methoden sind asynchron, auch über localStorage. Ein Remote-Adapter passt ohne Signaturänderung.
+- Netzwerkzugriffe laufen ausschließlich über Ports (`UrlFetcher`), nie direkt aus Kern oder UI.
+- Die Domain-Typen sind zugleich das Austauschformat (DTOs) und versioniert. Eine OpenAPI-Beschreibung lässt sich später daraus ableiten.
+
+**Mögliche Backend-Funktionen**
+
+| Funktion | Nutzen | Ansatz | Berührter Port |
+| --- | --- | --- | --- |
+| Abrufdienst für Weblinks | beliebige Webseiten statt nur CORS-fähiger | Serverless-Funktion, die eine Seite abruft und nur den extrahierten Text zurückgibt | `UrlFetcher` (neuer `ProxyFetcher`) |
+| Sync ohne Konto | Fortschritt automatisch auf mehreren Geräten | Sync-Code als Schlüssel; der Server speichert nur einen im Browser verschlüsselten Datenblock | neuer `SyncService` über den Repositories |
+| Kuratierte Textsammlungen | geprüfte Kindertexte zum Auswählen | oft reicht eine statische JSON-Datei, also kein Backend | `TextLibraryRepository` |
+| Klassenmodus | Lehrkraft sieht Fortschritt der Klasse | Konten und Rollen, Datenschutzprüfung und Verträge mit Schulen | neue Ports |
+
+**Sync nach dem Local-first-Prinzip**
+
+1. Lokal bleibt die Quelle der Wahrheit; die App funktioniert jederzeit offline.
+2. Der `SyncService` sammelt alle Datensätze mit `updatedAt` nach dem letzten Sync-Zeitpunkt.
+3. Er verschlüsselt sie mit einem aus dem Sync-Code abgeleiteten Schlüssel (Web Crypto API) und lädt sie hoch.
+4. Er holt fremde Änderungen, entschlüsselt und führt sie mit denselben Merge-Regeln wie beim Import zusammen.
+
+Der Server sieht dabei nur verschlüsselte Daten. Sobald dennoch personenbezogene Daten von Kindern auf einem Server landen, ist eine rechtliche Prüfung nötig (DSGVO, insbesondere Einwilligung bei Kindern).
+
+**Umschalten per Konfiguration:** `bootstrap.ts` liest eine Build-Variable (z.B. `VITE_BACKEND_URL`). Ist sie leer, bleibt alles lokal. Ist sie gesetzt, werden `ProxyFetcher` und `SyncService` zusätzlich verdrahtet.
+
+## 11. UI und UX für Kinder
+
+Die Oberfläche zeigt eine Aufgabe pro Bildschirm, große Schrift und eine Tastatur mit Fingerfarben; Rückmeldung kommt über Sterne und Tiere statt über Zahlen.
+
+**Screens**
+
+| Screen | Inhalt |
+| --- | --- |
+| Profilwahl | Avatare der Profile, "Neues Profil", "Fortschritt laden" (Zaubercode oder QR) |
+| Weltkarte | Welten als Stationen, Lektionen als Punkte mit Sternen, nächste Lektion hervorgehoben, Knöpfe für Fit-Training und Aufwärmen |
+| Übung | Textzeile, virtuelle Tastatur, Hände, Fortschrittsbalken |
+| Ergebnis | Sterne, Tempo-Tier, Genauigkeit, schwächste Taste, "Nochmal" und "Weiter" |
+| Statistik | Tastatur als Farbkarte der Fehler je Taste, Tempoverlauf |
+| Elternbereich | Textquellen, Zaubercode, QR, Fortschrittskarte, Export, Einstellungen; gesichert durch Rechenaufgabe |
+
+**Übungsbildschirm**
+
+- Textzeile: aktuelles Zeichen groß und unterstrichen, getippte Zeichen grün, Fehler rot markiert. Die Zeile läuft seitlich weiter statt umzubrechen, damit der Blick an einer Stelle bleibt.
+- Virtuelle Tastatur als SVG, gerendert aus der Layout-Datei: jede Taste in der Farbe ihres Fingers, die nächste Taste pulsiert, Tastmarken auf F und J sichtbar.
+- Handgrafik unter der Tastatur, der nächste Finger leuchtet. Nach einigen Welten blendet sich die Hilfe schrittweise aus, damit Kinder nicht auf den Bildschirm statt auf die Hand schauen lernen.
+- Schrift mit klar unterscheidbaren Zeichen (l, I, 1 sowie 0, O), z.B. Atkinson Hyperlegible oder Andika (beide SIL Open Font License), selbst gehostet.
+- In frühen Welten läuft keine sichtbare Uhr, um Zeitdruck zu vermeiden.
+
+**Tempo als Tier** (Anschläge pro Minute, Werte in der Kursdatei justierbar)
+
+| Tier | Bereich |
+| --- | --- |
+| Schnecke | unter 40 |
+| Schildkröte | 40 bis 79 |
+| Hase | 80 bis 119 |
+| Pferd | 120 bis 179 |
+| Gepard | ab 180 |
+
+**Motivation**
+
+- Sterne je Lektion, Abzeichen je Welt, ein Maskottchen mit kurzen, wechselnden Kommentaren.
+- Tagesserie ohne Druck: ein Pausentag pro Woche zählt nicht als Abbruch, keine Verlustmeldungen.
+- Geister-Rennen (später): Das Kind tippt gegen die eigene Bestleistung, die als Geist mitläuft.
+- Pausenhinweis nach 15 Minuten am Stück.
+
+**Barrierefreiheit**
+
+- Kontraste nach WCAG 2.2 Stufe AA, Fingerfarben zusätzlich mit Symbolen unterscheidbar (Farbsehschwäche).
+- `prefers-reduced-motion` respektieren: kein Pulsieren, keine Animationen.
+- Ton abschaltbar, Schriftgröße skalierbar, alternative Schrift für Leseschwierigkeiten.
+- Komplette Bedienung per Tastatur, sinnvolle Fokusreihenfolge.
+
+**Erwachsenenmodus:** neutrales Design, Einstufungstest, Flussmodus mit Backspace, Anzeige in Wörtern pro Minute, Welt 7 standardmäßig aktiv.
+
+## 12. Projektstruktur
+
+Die Verzeichnisse spiegeln die Schichten aus Abschnitt 2 eins zu eins; jeder Adapter hat einen eigenen Ordner und kann ohne Seiteneffekte gelöscht oder ersetzt werden.
+
+```text
+tippdichfit/
+  content/                      statische Inhalte, versioniert
+    layouts/de-qwertz.json
+    layouts/de-qwertz-mac.json
+    courses/de-kids.json
+    corpus/words.de.json        Wortliste mit Häufigkeit
+    corpus/sentences.de.json    eigene und gemeinfreie Sätze
+    corpus/blocklist.de.json
+  scripts/                      Build-Skripte: Korpus aufbereiten, Buchstabenpaare zählen, minLesson berechnen
+  public/                       Fonts, Icons, Manifest
+  src/
+    domain/
+      course/                   Kurs-, Lektions-, Layout-Typen, Freischaltlogik
+      engine/                   Tipp-Zustandsmaschine, Metriken
+      scoring/                  Sterne, Tempo-Stufen
+      generation/               Generatoren, Gewichtung, Markov-Kette
+      text/                     Normalisierung, Segmentierung, minLesson, Sperrliste
+      progress/                 Fortschritt, Merge-Regeln, Leitner-Plan
+      codec/                    Zaubercode: Bitpacking, Crockford-Base32, CRC-8
+    ports/                      Interfaces aller Ports
+    application/
+      use-cases/                StartLesson, ProcessKeystroke, FinishLesson,
+                                ImportTextSource, ExportProgress, ApplyProgressCode
+      facade.ts                 AppFacade für die UI
+      store.ts                  framework-neutraler Store<T>
+    adapters/
+      storage-local/            localStorage-Repositories
+      storage-idb/              IndexedDB-Repositories (idb)
+      extract-text/             TXT, eingefügter Text
+      extract-pdf/              pdf.js
+      extract-epub/             fflate + DOMParser
+      extract-web/              Readability
+      fetch/                    MediaWikiFetcher, DirectFetcher
+      worker-bridge/            Extraktion im Worker hinter TextExtractor
+      input/                    DOM-Tastenereignisse -> KeyStroke
+      audio/                    Web Audio
+      qr/                       QR-Bibliothek
+      random/                   sfc32
+    ui/
+      screens/                  Profilwahl, Weltkarte, Übung, Ergebnis, Statistik, Elternbereich
+      components/               Tastatur, Hände, Textzeile, Sterne, Tempo-Tier
+      binding/                  Store -> Preact (useStore)
+      i18n/de.json
+    workers/import.worker.ts
+    bootstrap.ts                Composition Root
+    main.ts
+  tests/
+    unit/                       Domain und Use Cases
+    property/                   fast-check
+    contract/                   gemeinsame Testsuite für jeden Repository-Adapter
+    fixtures/                   Beispiel-PDF, -EPUB, -HTML mit erwartetem Text
+    e2e/                        Playwright
+  .dependency-cruiser.cjs       Schichtregeln
+  vite.config.ts
+  tsconfig.json
+```
+
+## 13. Qualität, Sicherheit und Tooling
+
+Der Fachkern wird fast vollständig per Unit- und Property-Tests abgesichert; Contract-Tests machen den Austausch von Adaptern sicher, E2E-Tests in drei Browser-Engines decken die Eingabe ab.
+
+**Tests**
+
+| Ebene | Werkzeug | Schwerpunkt |
+| --- | --- | --- |
+| Unit | Vitest | Engine-Reducer, Bewertung, Zaubercode, Merge-Regeln, Normalisierung, Freischaltung |
+| Property-based | fast-check | Generatoren liefern nur erlaubte Zeichen; Zaubercode encode und decode verlustfrei; Merge idempotent und reihenfolgeunabhängig |
+| Contract | Vitest | eine gemeinsame Testsuite, die jeder Repository- und Extractor-Adapter bestehen muss. Das ist die Absicherung für jeden Technologiewechsel. |
+| Golden Files | Vitest | Beispiel-PDF, -EPUB und -HTML ergeben exakt den erwarteten Text |
+| E2E | Playwright (Chromium, Firefox, WebKit) | Lektion durchtippen, Fehler, Umlaute, tote Tasten, Zaubercode, Import |
+
+**Architekturregeln im CI** (dependency-cruiser)
+
+- `domain` importiert nur `domain`.
+- `application` importiert nur `domain` und `ports`.
+- `ui` importiert nie aus `adapters`.
+- Externe Pakete nur in `adapters`, `ui` (UI-Framework) und `bootstrap.ts`.
+
+**Sicherheit**
+
+- Fremdinhalte aus EPUB, PDF und Web werden nur als Text verarbeitet (`textContent`), nie per `innerHTML` eingefügt. `DOMParser` führt keine Skripte aus.
+- Content Security Policy: `default-src 'self'`, keine Inline-Skripte, Fonts und Bibliotheken selbst gehostet. Zielkonflikt: Freie Weblinks brauchen `connect-src https:`; alternativ eine Allowlist (nur MediaWiki-Hosts). Empfehlung: Allowlist im MVP, Freigabe erst mit Proxy.
+- Parser laufen im Worker mit Zeitlimit und `AbortSignal`. Ein hängender Import blockiert nie die Oberfläche.
+- Limits gegen ZIP-Bomben: EPUB wird höchstens bis zur Grenze aus Abschnitt 7 entpackt, Dateien mit absurdem Kompressionsverhältnis werden abgelehnt.
+- Keine Drittanbieter-Skripte, kein Tracking, keine externen Fonts.
+
+**Performance-Budget**
+
+- Start-Bundle höchstens 100 KB gzip ohne Inhalte; pdf.js, fflate, Readability und QR nur per `import()`.
+- Anschlagverarbeitung inklusive Darstellung unter 16 ms.
+- Kursinhalte und Korpus je Welt als eigene Datei, nachgeladen und vom Service Worker gecacht.
+
+**Tooling und Auslieferung**
+
+- TypeScript strict, ESLint, Prettier.
+- Repo mikadobrain/tipp-fit; GitHub Actions prüft Lint, Typecheck, Format, Architektur, Tests und Build. Deployment über die Git-Integration von Cloudflare Pages (Build npm run build, Ausgabe dist). Lokal testen mit Docker Compose (dev, check, preview).
+- Lighthouse-Prüfung im CI für PWA, Barrierefreiheit und Performance.
+- Semantische Versionen für App, Kurs und Datenformat getrennt.
+
+## 14. Umsetzungsphasen
+
+Die Umsetzung läuft in vier Ausbaustufen. Jede ist für sich nutzbar und endet mit einem Prüfpunkt, bevor die nächste beginnt.
+
+```mermaid
+flowchart TB
+  P1["Phase 1: Spielbarer Kern (MVP) - Welten 1 und 2, Tipp-Engine, Profile, Zaubercode"]
+  G1{{"Gate: Praxistest mit Kindern, Schwellen kalibriert"}}
+  P2["Phase 2: Kompletter Kurs und adaptives Training - Welten 3 bis 6, Tasten- und Paarstatistik, Fit-Training, Selektor, eigene Texte, PWA"]
+  G2{{"Gate: Fortschritt übersteht Gerätewechsel, Safari-Test auf dem Mac"}}
+  P3["Phase 3: Eigene Textquellen - PDF, EPUB, MediaWiki, Fortschrittskarte, JSON-Export"]
+  G3{{"Gate: Golden-File-Tests grün, Import blockiert nie die Oberfläche"}}
+  P4["Phase 4: Ausbau (optional) - Welt 7, Spielmodi, weitere Layouts, Tablets, Backend bei Bedarf"]
+  P1 --> G1 --> P2 --> G2 --> P3 --> G3 --> P4
+```
+
+Phase 1 ist bewusst klein: Sie beweist Engine, Kursaufbau und Architektur, bevor Import und Backend Komplexität bringen.
+
+**Umsetzungsstand**
+
+| Phase | Stand | Ort |
+| --- | --- | --- |
+| 1 Spielbarer Kern | umgesetzt | `main` |
+| 2 Kurs und adaptives Training | technisch umgesetzt: Welten 3 bis 6, Tasten- und Paarstatistik mit Fehlerarten (IndexedDB), didaktischer Selektor, Fit-Training, Aufwärmen, Wiederholungsplan, Statistik-Seite, eigene Texte (Einfügen, TXT), Offline-Betrieb (PWA), Lizenzdatei im Build | Branch `phase-2` |
+| 2 Design | offen, separater Branch | - |
+| Prüfpunkt 1 Praxistest mit Kindern | offen | - |
+| 3 und 4 | offen | - |
+
+## 15. Risiken und offene Fragen
+
+Die größten Risiken liegen bei Weblinks (CORS), beim Speicherverlust auf dem iPad und bei Tastatur-Unterschieden zwischen Betriebssystemen; für alle gibt es eine Gegenmaßnahme im Konzept.
+
+| Risiko | Auswirkung | Gegenmaßnahme |
+| --- | --- | --- |
+| CORS blockiert die meisten Weblinks | viele Seiten nicht importierbar | MediaWiki-Fetcher, Einfügen als Fallback, später eigener Abrufdienst |
+| Safari löscht Daten nach sieben Nutzungstagen ohne Besuch | Fortschritt in Safari weg, auch auf dem Mac | persist() anfragen, Zaubercode-Hinweis nach jeder Welt, Dock-Web-App auf dem Mac prüfen |
+| Sonderzeichen liegen auf Mac und Windows unterschiedlich | falsche Anleitung in Welt 7 | zwei Layout-Dateien, Auswahl beim Onboarding (entschieden) |
+| Tote Tasten und Komposition verhalten sich je Browser anders | falsch gewertete Anschläge | Input-Adapter mit E2E-Tests in drei Engines |
+| Gescannte PDFs ohne Textebene | Import liefert nichts | klare Fehlermeldung (entschieden), z.B. "In dieser PDF steckt kein Text, nur Bilder"; OCR (z.B. tesseract.js) später als eigener Extractor-Adapter |
+| Unpassende Inhalte aus eigenen Quellen | Kinderschutz | einfacher Elternbereich genügt, Risiko gering, da Eltern die Quellen wählen; Sperrliste optional mit niedriger Priorität |
+| Rechte am eingebauten Korpus (von uns mitgelieferte Wörter und Sätze, nicht Nutzertexte) | rechtliches Risiko bei Veröffentlichung | nur gemeinfreie Texte (entschieden) |
+| Kursänderung macht Zaubercodes ungültig | Kinder verlieren Fortschritt | stabile Lektionsindizes, Kursversion im Code, Mapping-Tabelle |
+| Content Security Policy gegen freie Weblinks | Sicherheit oder Funktion leidet | Allowlist bis zum Abrufdienst (Abschnitt 13) |
+
+**Offene Fragen**
+
+- [x] Altersspanne der Zielgruppe festlegen (Annahme: 8 bis 12 Jahre).
+- [x] Nur Deutsch QWERTZ im ersten Wurf oder auch Schweiz und US?
+- [x] Thema **der** Welten, Maskottchen, Gestaltung: vorerst einheitlich mit Standard-Maskottchen, Design später.
+- [x] Herkunft von Wortliste und Sätzen: gemeinfreie Quellen (entschieden).
+- [x] Standardanteil eigener Texte: 70 % (entschieden).
+- [x] Zieltempi und Sternschwellen mit Kindern im Praxistest kalibrieren.
+- [x] Einstufungstest auch für Kinder anbieten?
+- [x] Domain und Hosting: Hosting auf Cloudflare Pages (entschieden), Domain offen.
+- [x] Lizenzen der Bibliotheken: geprüft, alle frei (Abschnitt 3).
+
+**Quellen**
+
+- [WebKit-Blog: Full Third-Party Cookie Blocking and More](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/) (Sieben-Tage-Regel, Ausnahme für Home-Bildschirm-Apps)
+- [MediaWiki: API:Cross-site requests](https://www.mediawiki.org/wiki/API:Cross-site_requests) (anonyme CORS-Abrufe mit `origin=*`)

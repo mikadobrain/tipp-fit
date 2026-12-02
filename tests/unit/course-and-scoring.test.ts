@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allowedKeys, validateCourse } from '../../src/domain/course/course';
+import { SHIFT_KEY } from '../../src/domain/course/types';
 import { locateChar } from '../../src/domain/layout/types';
 import { speedAnimal, starsFor } from '../../src/domain/scoring/scoring';
 import { course, layout } from '../helpers';
@@ -18,7 +19,9 @@ describe('Kursdatei', () => {
   it('kennt für jede Kurstaste die Taste im Layout', () => {
     for (const world of course.worlds) {
       for (const lesson of world.lessons) {
-        for (const key of lesson.newKeys) expect(locateChar(layout, key), key).toBeDefined();
+        for (const key of lesson.newKeys) {
+          if (key !== SHIFT_KEY) expect(locateChar(layout, key), key).toBeDefined();
+        }
       }
     }
   });

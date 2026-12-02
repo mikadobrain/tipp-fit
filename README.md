@@ -3,17 +3,25 @@
 Zehn-Finger-Tippen lernen, für Kinder gemacht. Läuft komplett im Browser, ohne Server und ohne Konto.
 Der Fortschritt liegt im Browser und lässt sich per Zaubercode oder Link auf andere Geräte mitnehmen.
 
-Konzept: Technisches Konzept (Claude-Dokument "tippdichfit - Technisches Konzept").
+Konzept: [`docs/konzept.md`](docs/konzept.md), gespiegelt aus dem Claude-Dokument "tippdichfit - Technisches Konzept".
 
 ## Stand
 
 Phase 1 (MVP):
 
-- Welt 1 (Grundreihe) und Welt 2 (Oberreihe) mit 12 Lektionen, deutsche QWERTZ-Tastatur
-- jede Übung zufällig erzeugt (Seed), Phasen: Kennenlernen, Fingerübung, Mischübung, Fantasiewörter, Wörter, Prüfung
-- Tipp-Engine im Blockmodus, Sterne nach Genauigkeit und Tempo, Tempo als Tier
-- Profile mit Tier-Avatar, Fortschritt in `localStorage`
-- Zaubercode (16 Zeichen, Crockford-Base32 mit CRC-8) und Spielstand-Link (`#p=...`)
+- Welt 1 (Grundreihe) und Welt 2 (Oberreihe), deutsche QWERTZ-Tastatur
+- jede Übung zufällig erzeugt (Seed), Tipp-Engine im Blockmodus, Sterne, Tempo als Tier
+- Profile, Fortschritt in `localStorage`, Zaubercode und Spielstand-Link (`#p=...`)
+
+Phase 2 (technisch, Design folgt separat):
+
+- Welten 3 bis 6: Großbuchstaben, Satzzeichen, Unterreihe, Umlaute, Ziffern und Sonderzeichen
+- echte Sätze aus gemeinfreien Texten (`content/corpus/sentences.de.json`, gebaut mit `scripts/build-sentences.ts`)
+- Statistik je Taste und Buchstabenpaar mit Fehlerarten (IndexedDB)
+- didaktischer Selektor: wählt Wörter und Sätze nach Zielen, Schwierigkeit, Bekanntheit und Abwechslung
+- Fit-Training (Messlauf, gezielte Übung, Wörter, Sätze, Abschlusslauf), Aufwärmen, Wiederholungsplan
+- eigene Texte (Einfügen, TXT) im Elternbereich, fließen in Lektionen und Fit-Training ein
+- Offline-Betrieb als PWA, `third-party-licenses.txt` im Build
 
 ## Lokal mit Docker
 
@@ -49,10 +57,12 @@ src/
   domain/        reines TypeScript: Kurs, Tipp-Engine, Bewertung, Generatoren, Fortschritt, Zaubercode
   ports/         Interfaces für alles Externe (Repositories, Uhr, Zufall, Tastatur)
   application/   Use Cases und AppFacade; einzige Schnittstelle für die UI
-  adapters/      localStorage, DOM-Tastatur, Browser-Zufall
+  adapters/      localStorage, IndexedDB, DOM-Tastatur, Browser-Zufall
   ui/            Preact-Screens und -Komponenten
   bootstrap.ts   Composition Root: verdrahtet Adapter mit Use Cases
-content/         Kurs, Tastaturlayout, Wortliste (versionierte JSON-Dateien)
+content/         Kurs, Tastaturlayout, Wortliste, Sätze (versionierte JSON-Dateien)
+docs/            Konzept und Diagramme
+scripts/         Satzkorpus bauen, Konzept synchronisieren
 tests/           Unit-, Property- (fast-check) und Contract-Tests
 ```
 

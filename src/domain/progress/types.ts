@@ -35,6 +35,10 @@ export interface LessonResult {
   bestCpm: number;
   attempts: number;
   lastPlayedAt: number;
+  /** Leitner-Fach 0..4 für den Wiederholungsplan. */
+  box?: number;
+  /** Ab wann die Lektion wieder fällig ist (ms seit Epoch). */
+  dueAt?: number;
 }
 
 export interface Progress extends Meta {

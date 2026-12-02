@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { defineConfig } from 'vitest/config';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { defineConfig, type Plugin } from 'vitest/config';
 import preact from '@preact/preset-vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 /** Liest den globalen Block (`/*`) aus public/_headers, damit die Vorschau dieselben Header sendet wie Cloudflare. */
 function headersFromCloudflareFile(): Record<string, string> {
@@ -19,8 +21,80 @@ function headersFromCloudflareFile(): Record<string, string> {
   return headers;
 }
 
+/**
+ * Schreibt dist/third-party-licenses.txt mit den Lizenztexten aller ausgelieferten Pakete
+ * (Laufzeit-Abhängigkeiten und die Workbox-Teile im Service Worker).
+ */
+function thirdPartyLicenses(): Plugin {
+  return {
+    name: 'third-party-licenses',
+    apply: 'build',
+    closeBundle() {
+      const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as {
+        dependencies?: Record<string, string>;
+      };
+      const workbox = readdirSync('node_modules').filter(
+        (d) => d.startsWith('workbox-') && !['workbox-build', 'workbox-cli'].includes(d),
+      );
+      const names = [...Object.keys(pkg.dependencies ?? {}), ...workbox].sort();
+      const parts = names.map((name) => {
+        const dir = join('node_modules', name);
+        const meta = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
+          version?: string;
+          license?: string;
+        };
+        const file = readdirSync(dir).find((f) => /^(license|licence|copying)/i.test(f));
+        const text = file
+          ? readFileSync(join(dir, file), 'utf8').trim()
+          : '(kein Lizenztext im Paket)';
+        return `${name} ${meta.version ?? ''} (${meta.license ?? 'unbekannt'})\n\n${text}`;
+      });
+      if (existsSync('dist')) {
+        writeFileSync(
+          'dist/third-party-licenses.txt',
+          `tipp-fit nutzt folgende Pakete Dritter:\n\n${parts.join('\n\n' + '='.repeat(72) + '\n\n')}\n`,
+        );
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [preact()],
+  plugins: [
+    preact(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      // Eigene Datei statt Inline-Skript, damit die Content Security Policy streng bleiben kann.
+      injectRegister: 'script',
+      includeAssets: ['favicon.svg'],
+      manifest: {
+        name: 'tipp-fit',
+        short_name: 'tipp-fit',
+        description: 'Zehn-Finger-Tippen lernen, für Kinder gemacht.',
+        lang: 'de',
+        start_url: '/',
+        display: 'standalone',
+        background_color: '#f4f7fb',
+        theme_color: '#2f6fde',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: 'icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,json,txt}'],
+        navigateFallback: '/index.html',
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+      },
+    }),
+    thirdPartyLicenses(),
+  ],
   server: {
     port: 5173,
     strictPort: true,
