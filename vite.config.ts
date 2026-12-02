@@ -90,6 +90,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,json,txt}'],
         navigateFallback: '/index.html',
+        // Rechtsseiten sind eigene HTML-Seiten und dürfen nicht auf die App umgeleitet werden.
+        navigateFallbackDenylist: [/^\/(impressum|datenschutz)/],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),
@@ -109,6 +111,14 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: true,
+    rolldownOptions: {
+      // Impressum und Datenschutz als eigene Seiten ohne JavaScript, damit sie immer erreichbar sind.
+      input: {
+        main: 'index.html',
+        impressum: 'impressum.html',
+        datenschutz: 'datenschutz.html',
+      },
+    },
   },
   test: {
     include: ['tests/**/*.test.ts'],

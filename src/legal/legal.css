@@ -1,0 +1,114 @@
+/*
+ * Rechtsseiten (Impressum, Datenschutz). Eigene, kleine Seiten ohne JavaScript,
+ * damit sie immer erreichbar sind, auch wenn die App nicht startet.
+ */
+@import '@fontsource/atkinson-hyperlegible/400.css';
+@import '@fontsource/atkinson-hyperlegible/700.css';
+@import '../ui/theme/fonts.css';
+@import '../ui/theme/tokens.css';
+@import '../ui/theme/themes/forest.css';
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.legal {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.2rem 12rem;
+}
+
+.legal-back {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.legal-card {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 1.6rem 1.8rem 1.8rem;
+}
+
+.legal h1,
+.legal h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.legal h1 {
+  font-size: 2.2rem;
+  margin: 0 0 0.4rem;
+}
+
+.legal h2 {
+  font-size: 1.35rem;
+  margin: 2rem 0 0.4rem;
+}
+
+.legal p,
+.legal ul {
+  margin: 0.5rem 0;
+}
+
+.legal li + li {
+  margin-top: 0.3rem;
+}
+
+.legal address {
+  font-style: normal;
+}
+
+.legal a {
+  color: var(--accent);
+}
+
+.legal a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.legal .lead {
+  color: var(--muted);
+  margin-top: 0;
+}
+
+.legal .short {
+  background: var(--accent-soft);
+  border-radius: 14px;
+  padding: 0.8rem 1.2rem 0.8rem 2.4rem;
+}
+
+.legal-foot {
+  margin-top: 1.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  font-size: 0.95rem;
+}
+
+.legal-foot a {
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .legal-card {
+    padding: 1.2rem 1.1rem 1.4rem;
+  }
+
+  .legal h1 {
+    font-size: 1.8rem;
+  }
+}
