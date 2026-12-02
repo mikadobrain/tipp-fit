@@ -1,0 +1,122 @@
+/*
+ * Theme "Waldlichtung" mit Flinn, dem Fuchs.
+ * Bilderbuch-Stil: Moosgrün, Fuchsorange, Holz. Die Tastatur liegt auf einem Holzbrett,
+ * über dessen Kante Flinn schaut.
+ */
+:root[data-theme='forest'],
+[data-theme='forest'] {
+  --theme-name: 'Waldlichtung';
+
+  --bg: #e9f0dd;
+  --card: #fffdf6;
+  --ink: #2b2a1f;
+  --muted: #5d644e;
+  --accent: #2f6b45;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2eedb;
+  --good: #2e7a3a;
+  --bad: #b3261e;
+  --line: #d6dcc6;
+  --star: #f0b323;
+  --focus: #2f6b45;
+  --notice-bg: #fdf0dc;
+  --notice-line: #e9b26c;
+
+  --fox: #e07028;
+  --moss: #6f9a4d;
+  --bark: #7d5230;
+
+  --radius-card: 22px 26px 20px 24px;
+  --radius-btn: 14px;
+  --shadow-card: 0 2px 0 #d3d9c1, 0 6px 18px rgb(61 74 40 / 0.08);
+
+  --f-pinky: #f4b0c4;
+  --f-ring: #f7c48f;
+  --f-middle: #f3dc7c;
+  --f-index-l: #b3d98f;
+  --f-index-r: #9dcfe0;
+  --f-thumb: #e4d7bf;
+
+  --kb-frame: #a5713f;
+  --kb-frame-edge: #7d5230;
+  --key-ink: #2b2a1f;
+  --key-off: #dcc6a2;
+  --key-off-ink: #5f4a2f;
+  --key-depth: rgb(84 52 22 / 0.35);
+  --key-radius: 10px;
+  --key-unknown-opacity: 0.45;
+  --key-target-ring: #fff3c4;
+  --key-target-inner: #2b2a1f;
+  --key-target-glow: rgb(255 243 196 / 0.75);
+  --key-bump: rgb(43 42 31 / 0.55);
+
+  --tl-bg: #fffdf6;
+  --tl-ink: #2b2a1f;
+  --tl-done: #7d8470;
+  --tl-error: #b3261e;
+  --tl-current-bg: #fde3c8;
+  --tl-current-line: #a8501a;
+  --tl-current-ink: #2b2a1f;
+  --tl-shake-bg: #f9d3cf;
+  --tl-radius: 8px;
+
+  --field: #dfe8cf;
+  --field-edge: #c3d3a8;
+
+  --bar-track: #e2e6d3;
+  --bar-fill: #6f9a4d;
+}
+
+/* Hintergrund: Waldrand unten */
+[data-theme='forest'] {
+  --mascot-zone: 9rem;
+  background:
+    url('../../assets/decor/forest-trees.svg') repeat-x left bottom / 900px auto,
+    var(--bg);
+}
+
+:root[data-theme='forest'] {
+  background-attachment: fixed;
+}
+
+/* Tastatur als Holzbrett mit sichtbarer Kante */
+[data-theme='forest'] .keyboard {
+  background:
+    url('../../assets/decor/forest-wood.svg') center / 400px 100px,
+    var(--kb-frame);
+  border: none;
+  box-shadow:
+    inset 0 -7px 0 var(--kb-frame-edge),
+    0 6px 0 #6a4526;
+  padding-bottom: 1.2rem;
+}
+
+/* Flinn schaut über die obere Kante */
+[data-theme='forest'] .keyboard::before {
+  content: '';
+  position: absolute;
+  right: 2.5rem;
+  top: -4.4rem;
+  width: 7rem;
+  height: 4.9rem;
+  background-image: url('../../assets/characters/forest/fox-peek.svg');
+}
+
+/* Aktueller Buchstabe: Fuchsorange, leicht angehoben wie ein Blatt */
+[data-theme='forest'] .ch.current {
+  box-shadow: 0 2px 0 var(--tl-current-line);
+}
+
+[data-theme='forest'] .mascot-figure {
+  background-image: url('../../assets/characters/forest/fox-neutral.svg');
+}
+
+[data-theme='forest'] .mascot-figure[data-mood='cheer'],
+[data-theme='forest'] .overlay-card::before,
+[data-theme='forest'] .result-card::before {
+  background-image: url('../../assets/characters/forest/fox-cheer.svg');
+}
+
+[data-theme='forest'] .mascot-figure[data-mood='oops'] {
+  background-image: url('../../assets/characters/forest/fox-oops.svg');
+}

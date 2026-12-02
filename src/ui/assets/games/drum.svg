@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 130" width="160" height="130" role="img"><title>Trommel</title><ellipse cx="80" cy="104" rx="62" ry="16" fill="#b8323a"/>
+     <rect x="18" y="52" width="124" height="52" fill="#e04a4f"/>
+     <path d="M18 58 L50 98 L80 58 L110 98 L142 58" fill="none" stroke="#ffd36b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+     <rect x="14" y="48" width="132" height="10" rx="5" fill="#f2c14e"/>
+     <rect x="14" y="98" width="132" height="10" rx="5" fill="#f2c14e"/>
+     <ellipse cx="80" cy="50" rx="62" ry="16" fill="#fff7e6" stroke="#f2c14e" stroke-width="5"/>
+     <path d="M40 6 L70 40" fill="none" stroke="#8a5a34" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="70" cy="40" r="6" fill="#e9d2b0"/>
+     <path d="M126 10 L96 42" fill="none" stroke="#8a5a34" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="96" cy="42" r="6" fill="#e9d2b0"/></svg>

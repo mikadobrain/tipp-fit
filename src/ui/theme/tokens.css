@@ -1,0 +1,79 @@
+/*
+ * Token-Vertrag für alle Themes.
+ *
+ * Die Namen aus src/ui/styles.css (--bg, --card, --ink, ...) bleiben gültig und werden
+ * von den Themes überschrieben. Neu dazu kommen Tokens für Tastatur, Eingabemaske,
+ * Formen und Schriften. Die Werte hier entsprechen dem bisherigen Aussehen; ohne
+ * data-theme ändert sich also nichts.
+ *
+ * Regel für Fingerfarben: In jedem Theme bleibt jeder Finger in seiner Farbfamilie
+ * (kleiner Finger rosa, Ring orange, Mittel gelb, Zeige links grün, Zeige rechts blau,
+ * Daumen grau). Themes ändern nur die Tönung. So lernt ein Kind die Zuordnung einmal.
+ */
+:root {
+  /* Schrift */
+  --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-display: 'Grandstander', 'Atkinson Hyperlegible', system-ui, sans-serif;
+
+  /* Flächen und Text (Namen wie in styles.css) */
+  --bg: #f4f7fb;
+  --card: #ffffff;
+  --ink: #1f2937;
+  --muted: #6b7280;
+  --accent: #2f6fde;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efff;
+  --good: #16a34a;
+  --bad: #dc2626;
+  --line: #d9e0ea;
+  --star: #f5b301;
+  --focus: var(--accent);
+  --notice-bg: #fff4e5;
+  --notice-line: #f6c27a;
+
+  /* Formen */
+  --radius-card: 18px;
+  --radius-btn: 12px;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06);
+
+  /* Fingerfarben */
+  --f-pinky: #f9b4d5;
+  --f-ring: #fdc28a;
+  --f-middle: #fbe27a;
+  --f-index-l: #9be3ad;
+  --f-index-r: #8fd3f5;
+  --f-thumb: #d6dbe3;
+
+  /* Tastatur */
+  --kb-frame: #e7ecf3;
+  --kb-frame-edge: transparent;
+  --key-ink: #1f2937;
+  --key-off: #cfd6e0;
+  --key-off-ink: #6b7280;
+  --key-depth: rgb(0 0 0 / 0.12);
+  --key-radius: 9px;
+  --key-unknown-opacity: 0.35;
+  --key-target-ring: var(--accent);
+  --key-target-inner: var(--card);
+  --key-target-glow: rgb(47 111 222 / 0.45);
+  --key-bump: rgb(0 0 0 / 0.45);
+
+  /* Eingabemaske (Textzeile) */
+  --tl-bg: var(--card);
+  --tl-ink: var(--ink);
+  --tl-done: #9aa5b5;
+  --tl-error: var(--bad);
+  --tl-current-bg: #e6efff;
+  --tl-current-line: var(--accent);
+  --tl-current-ink: var(--ink);
+  --tl-shake-bg: #fde2e2;
+  --tl-radius: 6px;
+
+  /* Spielfläche der Spielmodi (Rasen, Bahn) */
+  --field: #e3ebf7;
+  --field-edge: #c9d6ea;
+
+  /* Fortschritt und Phasen */
+  --bar-track: var(--line);
+  --bar-fill: var(--accent);
+}

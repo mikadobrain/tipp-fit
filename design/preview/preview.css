@@ -1,0 +1,379 @@
+/* Nur für die Vorschauseite. Gehört nicht zur App. */
+
+body.pv {
+  margin: 0;
+  background: #ffffff;
+  color: #1f2433;
+  font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+
+.pv h1,
+.pv h2,
+.pv h3,
+.pv h4 {
+  font-family: 'Grandstander', 'Atkinson Hyperlegible', sans-serif;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.pv-wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.pv-lead {
+  font-size: 1.2rem;
+  max-width: 62ch;
+  margin: 0 0 1.5rem;
+}
+
+/* Einstieg */
+.pv-intro {
+  padding: 3rem 0 2.5rem;
+}
+
+.pv-intro h1 {
+  font-size: clamp(2.4rem, 5vw, 3.8rem);
+  margin: 0 0 0.6rem;
+}
+
+.pv-cast {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.pv-cast a {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem 1.2rem;
+  border-radius: 24px;
+  text-decoration: none;
+  min-height: 8.5rem;
+}
+
+.pv-cast a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.pv-cast .mascot-figure {
+  --mascot-size: 6rem;
+}
+
+.pv-cast strong {
+  display: block;
+  font-size: 1.5rem;
+}
+
+/* Theme-Abschnitte */
+.pv-theme {
+  padding: 3.5rem 0 5rem;
+}
+
+.pv-theme > .pv-wrap {
+  display: grid;
+  grid-template-columns: 20rem minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+}
+
+.pv-profile h2 {
+  font-size: 2.4rem;
+  margin: 0;
+}
+
+.pv-profile h3 {
+  font-size: 1.1rem;
+  margin: 1.6rem 0 0.6rem;
+}
+
+.pv-mood {
+  margin: 0.3rem 0 1.2rem;
+  color: var(--muted);
+}
+
+.pv-hero {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+}
+
+.pv-hero .mascot-figure {
+  --mascot-size: 7rem;
+}
+
+.pv-hero p {
+  margin: 0 0 0.4rem;
+}
+
+.pv-hero-name {
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+.pv-hero-name span {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.pv-moods {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+  display: flex;
+  gap: 0.6rem;
+}
+
+.pv-moods li {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  border-radius: 16px;
+  padding: 0.5rem 0.2rem;
+}
+
+.pv-moods .mascot-figure {
+  --mascot-size: 4.8rem;
+}
+
+.pv-lines {
+  margin: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.pv-lines dt {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0 0 0.2rem 0.6rem;
+}
+
+.pv-lines dd {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.pv-lines .speech::before {
+  left: 1.2rem;
+  top: -6px;
+  transform: rotate(45deg);
+  width: 12px;
+  height: 12px;
+}
+
+.pv-swatches,
+.pv-fingers {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem 0.8rem;
+  font-size: 0.95rem;
+}
+
+.pv-swatches {
+  grid-template-columns: 1fr;
+}
+
+.pv-swatches li,
+.pv-fingers li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pv-swatches span,
+.pv-fingers span {
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 7px;
+  flex: none;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
+}
+
+.pv-swatches span {
+  background: var(--c);
+}
+
+.pv-swatches code {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.pv-signature {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.pv-signature li + li {
+  margin-top: 0.3rem;
+}
+
+.pv-screen {
+  padding-top: 0.4rem;
+}
+
+.pv-w28 {
+  width: 28%;
+}
+
+.pv-done {
+  display: flex;
+  justify-content: center;
+  margin-top: 6.5rem;
+}
+
+.pv-done .overlay-card {
+  max-width: 22rem;
+}
+
+/* Spiele */
+.pv-games {
+  padding: 3.5rem 0 0;
+}
+
+.pv-games > .pv-wrap h2 {
+  font-size: 2.4rem;
+  margin: 0 0 0.6rem;
+}
+
+.pv-game {
+  padding: 2.5rem 0 3rem;
+}
+
+.pv-game-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+
+.pv-game-head h3 {
+  font-size: 2rem;
+  margin: 0 0 0.3rem;
+}
+
+.pv-game-head p {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 1.1rem;
+}
+
+.pv-switch {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.pv-switch button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.pv-game-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: 2rem;
+  align-items: start;
+}
+
+.pv-notes {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 1rem 1.2rem 1.2rem;
+}
+
+.pv-notes dl {
+  margin: 0;
+  display: grid;
+  gap: 0.8rem;
+}
+
+.pv-notes dt {
+  font-weight: 700;
+}
+
+.pv-notes dd {
+  margin: 0.1rem 0 0;
+  color: var(--muted);
+}
+
+.pv-notes h4 {
+  margin: 1.2rem 0 0.6rem;
+  font-size: 1.05rem;
+}
+
+.pv-chips {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pv-chips .game-feedback {
+  position: static;
+  display: inline-block;
+  font-size: 1.05rem;
+  animation: none;
+}
+
+/* Getroffener Ball, im Flug angehalten */
+.rally-ball.pv-freeze {
+  animation: none;
+  transform: translate(11rem, -5.4rem) scale(0.7);
+  opacity: 0.5;
+}
+
+/* Regeln */
+.pv-rules {
+  padding: 3rem 0 4rem;
+}
+
+.pv-rules h2 {
+  font-size: 2rem;
+  margin: 0 0 1rem;
+}
+
+.pv-rules ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  max-width: 75ch;
+  font-size: 1.1rem;
+}
+
+.pv-rules li + li {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 1000px) {
+  .pv-theme > .pv-wrap,
+  .pv-game-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pv-cast {
+    grid-template-columns: 1fr;
+  }
+
+  .pv-game-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
