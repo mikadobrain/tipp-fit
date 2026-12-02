@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" width="200" height="140" role="img"><title>Flinn schaut über die Tastatur</title><g transform="translate(0 4)">
+    <path d="M44 84 Q44 44 58 20 Q78 32 96 54Z" fill="#e8762e"/>
+    <path d="M56 72 Q57 50 63 36 Q75 45 86 58Z" fill="#ffd9bd"/>
+    <path d="M58 20 Q52 30 50 40 Q56 33 66 28Z" fill="#3b2618"/>
+    <path d="M156 84 Q156 44 142 20 Q122 32 104 54Z" fill="#e8762e"/>
+    <path d="M144 72 Q143 50 137 36 Q125 45 114 58Z" fill="#ffd9bd"/>
+    <path d="M142 20 Q148 30 150 40 Q144 33 134 28Z" fill="#3b2618"/>
+    <path d="M40 100 L24 114 L50 116Z" fill="#e8762e"/>
+    <path d="M160 100 L176 114 L150 116Z" fill="#e8762e"/>
+    <path d="M36 96 C36 60 66 42 100 42 C134 42 164 60 164 96 C164 118 136 134 100 134 C64 134 36 118 36 96Z" fill="#e8762e"/>
+    <path d="M40 102 C58 96 86 98 100 114 C114 98 142 96 160 102 C156 122 130 134 100 134 C70 134 44 122 40 102Z" fill="#fff4e3"/>
+    <ellipse cx="60" cy="108" rx="8" ry="4.5" fill="#f59a78" opacity="0.6"/>
+    <ellipse cx="140" cy="108" rx="8" ry="4.5" fill="#f59a78" opacity="0.6"/><ellipse cx="100" cy="113" rx="9" ry="6.5" fill="#3b2618"/><ellipse cx="97" cy="111" rx="3" ry="1.8" fill="#fff" opacity="0.5"/>
+    <ellipse cx="75" cy="88" rx="7.5" ry="9.5" fill="#24170e"/>
+    <ellipse cx="125" cy="88" rx="7.5" ry="9.5" fill="#24170e"/>
+    <circle cx="77.8" cy="84" r="3" fill="#fff"/>
+    <circle cx="127.8" cy="84" r="3" fill="#fff"/><path d="M91 120 Q95.5 125 100 120 Q104.5 125 109 120" fill="none" stroke="#3b2618" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g><ellipse cx="62" cy="132" rx="15" ry="10" fill="#e8762e"/><ellipse cx="62" cy="136" rx="13" ry="7" fill="#3b2618"/><ellipse cx="138" cy="132" rx="15" ry="10" fill="#e8762e"/><ellipse cx="138" cy="136" rx="13" ry="7" fill="#3b2618"/></svg>

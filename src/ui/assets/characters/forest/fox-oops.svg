@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img"><title>Flinn sagt hoppla</title>
+    <path d="M124 182 C160 192 192 170 188 132 C186 112 172 98 160 106 C150 113 164 126 160 146 C155 164 138 170 122 166Z" fill="#e8762e"/>
+    <path d="M188 132 C186 112 172 98 160 106 C155 110 156 117 161 122 C171 117 183 121 188 132Z" fill="#fff4e3"/>
+    <ellipse cx="100" cy="160" rx="39" ry="34" fill="#e8762e"/>
+    <ellipse cx="100" cy="166" rx="24" ry="24" fill="#fff4e3"/>
+    <ellipse cx="81" cy="192" rx="14" ry="7" fill="#3b2618"/>
+    <ellipse cx="119" cy="192" rx="14" ry="7" fill="#3b2618"/><path d="M72 142 L64 170" fill="none" stroke="#e8762e" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><circle cx="64" cy="173" r="9.5" fill="#3b2618"/>
+    <path d="M64 126 Q100 144 136 126 L138 140 Q100 158 62 140Z" fill="#2f6b45"/>
+    <path d="M114 142 L128 174 L113 172 L104 147Z" fill="#2f6b45"/>
+    <path d="M80 137 L78 145" fill="none" stroke="#4f8f5f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M100 141 L100 149" fill="none" stroke="#4f8f5f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 137 L122 145" fill="none" stroke="#4f8f5f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M44 84 Q44 44 58 20 Q78 32 96 54Z" fill="#e8762e"/>
+    <path d="M56 72 Q57 50 63 36 Q75 45 86 58Z" fill="#ffd9bd"/>
+    <path d="M58 20 Q52 30 50 40 Q56 33 66 28Z" fill="#3b2618"/>
+    <path d="M156 84 Q156 44 142 20 Q122 32 104 54Z" fill="#e8762e"/>
+    <path d="M144 72 Q143 50 137 36 Q125 45 114 58Z" fill="#ffd9bd"/>
+    <path d="M142 20 Q148 30 150 40 Q144 33 134 28Z" fill="#3b2618"/>
+    <path d="M40 100 L24 114 L50 116Z" fill="#e8762e"/>
+    <path d="M160 100 L176 114 L150 116Z" fill="#e8762e"/>
+    <path d="M36 96 C36 60 66 42 100 42 C134 42 164 60 164 96 C164 118 136 134 100 134 C64 134 36 118 36 96Z" fill="#e8762e"/>
+    <path d="M40 102 C58 96 86 98 100 114 C114 98 142 96 160 102 C156 122 130 134 100 134 C70 134 44 122 40 102Z" fill="#fff4e3"/>
+    <ellipse cx="60" cy="108" rx="8" ry="4.5" fill="#f59a78" opacity="0.6"/>
+    <ellipse cx="140" cy="108" rx="8" ry="4.5" fill="#f59a78" opacity="0.6"/><ellipse cx="100" cy="113" rx="9" ry="6.5" fill="#3b2618"/><ellipse cx="97" cy="111" rx="3" ry="1.8" fill="#fff" opacity="0.5"/>
+    <ellipse cx="75" cy="90" rx="7.5" ry="9.5" fill="#24170e"/>
+    <ellipse cx="125" cy="90" rx="7.5" ry="9.5" fill="#24170e"/>
+    <circle cx="77.8" cy="86" r="3" fill="#fff"/>
+    <circle cx="127.8" cy="86" r="3" fill="#fff"/><path d="M64 75 L84 70" fill="none" stroke="#3b2618" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M116 70 L136 75" fill="none" stroke="#3b2618" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="100" cy="125" rx="4.5" ry="5" fill="#8a2f1c"/><path d="M132 140 L156 100" fill="none" stroke="#e8762e" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><circle cx="156" cy="97" r="9.5" fill="#3b2618"/><path d="M168 64 Q175 75 172 79 Q168 82 164 79 Q161 75 168 64Z" fill="#8fd3f5"/></svg>
