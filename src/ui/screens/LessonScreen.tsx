@@ -15,6 +15,8 @@ interface Props {
   app: AppFacade;
   lesson: LessonView;
   keyInput: KeyInput;
+  /** Aktuellen Buchstaben in der Tippzeile hervorheben (Einstellung im Profil). */
+  highlight: boolean;
 }
 
 function keyName(char: string): string {
@@ -23,7 +25,7 @@ function keyName(char: string): string {
   return char.length === 1 && char.toUpperCase().length === 1 ? char.toUpperCase() : char;
 }
 
-export function LessonScreen({ app, lesson, keyInput }: Props) {
+export function LessonScreen({ app, lesson, keyInput, highlight }: Props) {
   // Abbruch nur nach Nachfrage: Esc öffnet sie, ein zweites Esc bestätigt, jede andere Taste tippt weiter.
   const [confirming, setConfirming] = useState(false);
   const confirmingRef = useRef(false);
@@ -102,6 +104,20 @@ export function LessonScreen({ app, lesson, keyInput }: Props) {
             />
           ))}
         </ol>
+        <button
+          class="mark-toggle"
+          role="switch"
+          aria-checked={highlight}
+          title="Aktuellen Buchstaben hervorheben"
+          onClick={(e) => {
+            // Fokus abgeben, damit Leertaste und Enter weiter als Anschlag zählen.
+            e.currentTarget.blur();
+            void app.setHighlight(!highlight);
+          }}
+        >
+          <span class="switch" aria-hidden="true" />
+          Markierung
+        </button>
       </header>
 
       <section class="exercise">
@@ -112,6 +128,7 @@ export function LessonScreen({ app, lesson, keyInput }: Props) {
           errorAt={lesson.lastError?.index ?? null}
           errorPositions={engine.errorPositions}
           tick={engine.strokes.length}
+          highlight={highlight}
         />
         <div class="bar" role="progressbar" aria-valuenow={Math.round(progress * 100)}>
           <span style={{ width: `${progress * 100}%` }} />

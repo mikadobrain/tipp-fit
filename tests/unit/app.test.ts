@@ -9,7 +9,7 @@ import {
   createLocalProfileRepository,
   createLocalProgressRepository,
 } from '../../src/adapters/storage-local/local-repositories';
-import { createApp, themeOf, type AppFacade } from '../../src/application';
+import { createApp, highlightOf, themeOf, type AppFacade } from '../../src/application';
 import { decodeProgressCode } from '../../src/domain/codec/progress-code';
 import { course, layout, memoryStorage, sentences, stroke, words } from '../helpers';
 
@@ -143,6 +143,26 @@ describe('Anwendung', () => {
     const settings = { errorMode: 'block' as const, sound: false };
     expect(themeOf({ settings })).toBe('forest');
     expect(themeOf(null)).toBe('forest');
+  });
+
+  it('merkt sich die Markierung des aktuellen Buchstabens je Profil, Standard ist an', async () => {
+    const storage = memoryStorage();
+    const app = makeApp(storage);
+    await app.init();
+    await app.createProfile('Mia', '🦊');
+    expect(highlightOf(app.store.get().profile)).toBe(true);
+    await app.setHighlight(false);
+    expect(highlightOf(app.store.get().profile)).toBe(false);
+    await app.createProfile('Ben', '🐼');
+
+    const restarted = makeApp(storage);
+    await restarted.init();
+    const byName = Object.fromEntries(
+      restarted.store.get().profiles.map((p) => [p.name, highlightOf(p)]),
+    );
+    expect(byName).toEqual({ Mia: false, Ben: true });
+    expect(highlightOf({ settings: { errorMode: 'block', sound: false } })).toBe(true);
+    expect(highlightOf(null)).toBe(true);
   });
 
   it('schaltet Spiele nach der ersten Lektion frei und merkt sich das Tempo', async () => {

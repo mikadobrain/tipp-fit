@@ -359,7 +359,7 @@ h2 {
 /* Lektion */
 .lesson-head {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr auto auto;
   align-items: center;
   gap: 1rem;
 }
@@ -460,6 +460,65 @@ h2 {
   background: #fde2e2;
   border-bottom-color: var(--bad);
   animation: shake 0.3s;
+}
+
+/*
+ * Markierung aus: Getipptes grau, alles andere in Textfarbe, ohne Rahmen um den
+ * aktuellen Buchstaben. Spezifisch genug, um die Themes zu überstimmen.
+ * Bei einem Fehler wackelt der Buchstabe weiter und wird rot.
+ */
+.textline.plain .ch.current,
+.textline.plain .ch.current.shake {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  min-width: 0;
+  line-height: inherit;
+  align-self: auto;
+  color: inherit;
+}
+
+.textline.plain .ch.current.shake {
+  color: var(--tl-error, var(--bad));
+}
+
+.mark-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+
+.mark-toggle .switch {
+  position: relative;
+  width: 2.2em;
+  height: 1.25em;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background 0.15s;
+}
+
+.mark-toggle .switch::after {
+  content: '';
+  position: absolute;
+  top: 0.15em;
+  left: 0.15em;
+  width: 0.95em;
+  height: 0.95em;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.mark-toggle[aria-checked='true'] .switch {
+  background: var(--accent);
+}
+
+.mark-toggle[aria-checked='true'] .switch::after {
+  transform: translateX(0.95em);
 }
 
 @keyframes shake {
