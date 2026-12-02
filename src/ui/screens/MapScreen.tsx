@@ -31,6 +31,15 @@ export function MapScreen({ app, state }: Props) {
         <button onClick={() => setSaving(true)}>Fortschritt sichern</button>
       </header>
 
+      <nav class="map-actions" aria-label="Weitere Übungen">
+        <button class="primary" onClick={() => app.openTraining()}>
+          Fit-Training
+        </button>
+        <button onClick={() => app.startWarmup()}>Aufwärmen</button>
+        <button onClick={() => app.openStats()}>Statistik</button>
+        <button onClick={() => void app.openTexts()}>Eigene Texte</button>
+      </nav>
+
       <p class="mascot-line">
         <span class="mascot" aria-hidden="true">
           {MASCOT}
@@ -72,10 +81,6 @@ export function MapScreen({ app, state }: Props) {
           </section>
         );
       })}
-
-      <p class="small muted">
-        Weitere Welten folgen: Großbuchstaben, Unterreihe, Satzzeichen und Zahlen.
-      </p>
 
       {saving && (
         <SaveDialog app={app} profileName={profile.name} onClose={() => setSaving(false)} />

@@ -8,7 +8,7 @@ import { mergeProgress } from '../../src/domain/progress/progress';
 import type { LessonResult, Progress } from '../../src/domain/progress/types';
 import { sfc32 } from '../../src/domain/random/random';
 import type { Stars } from '../../src/domain/scoring/scoring';
-import { course, words } from '../helpers';
+import { builtinSegments, course } from '../helpers';
 
 const lessonIndexes = allLessons(course).map((ref) => ref.lesson.index);
 
@@ -17,7 +17,7 @@ describe('Übungsgeneratoren', () => {
     fc.assert(
       fc.property(fc.constantFrom(...lessonIndexes), fc.integer(), (lessonIndex, seed) => {
         const allowed = allowedKeys(course, lessonIndex);
-        const plan = buildLessonPlan(course, lessonIndex, words, sfc32(seed));
+        const plan = buildLessonPlan(course, lessonIndex, builtinSegments, sfc32(seed));
         for (const exercise of plan) {
           for (const c of exercise.text) {
             const ok =
@@ -39,9 +39,9 @@ describe('Übungsgeneratoren', () => {
   });
 
   it('sind mit gleichem Seed reproduzierbar und mit anderem verschieden', () => {
-    const a = buildLessonPlan(course, 8, words, sfc32(42));
-    const b = buildLessonPlan(course, 8, words, sfc32(42));
-    const c = buildLessonPlan(course, 8, words, sfc32(43));
+    const a = buildLessonPlan(course, 8, builtinSegments, sfc32(42));
+    const b = buildLessonPlan(course, 8, builtinSegments, sfc32(42));
+    const c = buildLessonPlan(course, 8, builtinSegments, sfc32(43));
     expect(a).toEqual(b);
     expect(a).not.toEqual(c);
   });
@@ -52,7 +52,7 @@ describe('Übungsgeneratoren', () => {
         fc.constantFrom(0, 1, 2, 3, 4, 6, 7, 8, 9, 10),
         fc.integer(),
         (lessonIndex, seed) => {
-          const plan = buildLessonPlan(course, lessonIndex, words, sfc32(seed));
+          const plan = buildLessonPlan(course, lessonIndex, builtinSegments, sfc32(seed));
           const newKeys = allLessons(course)
             .find((r) => r.lesson.index === lessonIndex)!
             .lesson.newKeys.filter((k) => k !== ' ');

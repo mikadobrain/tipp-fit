@@ -10,9 +10,14 @@ export interface AttemptResult {
   cpm: number;
 }
 
-/** Speichert einen Versuch; Bestwerte bleiben erhalten. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Wiederholungsabstände je Leitner-Fach in Tagen (Konzept, Abschnitt 5). */
+export const REVIEW_DAYS = [1, 3, 7, 14, 30] as const;
+
+/** Speichert einen Versuch; Bestwerte bleiben erhalten, der Wiederholungsplan rückt weiter. */
 export function recordAttempt(progress: Progress, attempt: AttemptResult, now: number): Progress {
   const old = progress.lessons[attempt.lessonIndex];
+  const box = attempt.stars >= 2 ? Math.min((old?.box ?? -1) + 1, REVIEW_DAYS.length - 1) : 0;
   const next: LessonResult = {
     lessonIndex: attempt.lessonIndex,
     stars: Math.max(old?.stars ?? 0, attempt.stars) as Stars,
@@ -20,6 +25,8 @@ export function recordAttempt(progress: Progress, attempt: AttemptResult, now: n
     bestCpm: Math.max(old?.bestCpm ?? 0, attempt.cpm),
     attempts: (old?.attempts ?? 0) + 1,
     lastPlayedAt: now,
+    box,
+    dueAt: now + (REVIEW_DAYS[box] ?? 1) * DAY_MS,
   };
   return {
     ...progress,
@@ -52,6 +59,28 @@ export function nextLessonIndex(course: Course, progress: Progress): number {
   return lastOpen;
 }
 
+/** Lektionen mit mindestens einem Stern, deren Wiederholung fällig ist, älteste zuerst. */
+export function dueLessons(progress: Progress, now: number): number[] {
+  return Object.values(progress.lessons)
+    .filter((r) => r.stars >= 1 && r.dueAt !== undefined && r.dueAt <= now)
+    .sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0))
+    .map((r) => r.lessonIndex);
+}
+
+/** Höchste freigeschaltete Lektion; bestimmt die erlaubten Zeichen für Fit-Training und Aufwärmen. */
+export function highestUnlocked(course: Course, progress: Progress): number {
+  let highest = 0;
+  for (const { lesson } of allLessons(course)) {
+    if (isUnlocked(course, progress, lesson.index)) highest = lesson.index;
+  }
+  return highest;
+}
+
+function maxOptional<K extends string>(key: K, a?: number, b?: number): Partial<Record<K, number>> {
+  if (a === undefined && b === undefined) return {};
+  return { [key]: Math.max(a ?? 0, b ?? 0) } as Partial<Record<K, number>>;
+}
+
 /**
  * Führt zwei Fortschrittsstände zusammen. Idempotent und reihenfolgeunabhängig:
  * je Lektion gilt das Maximum, nichts wird aufsummiert (Konzept, Abschnitt 9).
@@ -72,6 +101,8 @@ export function mergeProgress(
           bestCpm: Math.max(ours.bestCpm, theirs.bestCpm),
           attempts: Math.max(ours.attempts, theirs.attempts),
           lastPlayedAt: Math.max(ours.lastPlayedAt, theirs.lastPlayedAt),
+          ...maxOptional('box', ours.box, theirs.box),
+          ...maxOptional('dueAt', ours.dueAt, theirs.dueAt),
         }
       : { ...theirs, lessonIndex: index };
   }

@@ -2,6 +2,7 @@ import { render } from 'preact';
 import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
 import './ui/styles.css';
+import './ui/features.css';
 import { bootstrap } from './bootstrap';
 import { App } from './ui/App';
 

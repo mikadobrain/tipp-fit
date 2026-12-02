@@ -1,5 +1,8 @@
 import type { KeyStroke } from '../domain/engine/engine';
 import type { Id, Profile, Progress } from '../domain/progress/types';
+import type { KeyStats } from '../domain/stats/stats';
+import type { TextSegment } from '../domain/text/segments';
+import type { TextSource } from '../domain/text/sources';
 
 /**
  * Ports: alles, was der Kern von außen braucht. Implementierungen liegen in `src/adapters`.
@@ -15,6 +18,21 @@ export interface ProfileRepository {
 export interface ProgressRepository {
   get(profileId: Id): Promise<Progress | null>;
   save(progress: Progress): Promise<void>;
+}
+
+export interface KeyStatsRepository {
+  get(profileId: Id): Promise<KeyStats | null>;
+  save(stats: KeyStats): Promise<void>;
+}
+
+/** Eigene Texte: Quellen mit ihren Segmenten (Konzept, Abschnitt 7 und 8). */
+export interface TextLibraryRepository {
+  listSources(): Promise<TextSource[]>;
+  saveSource(source: TextSource, segments: readonly TextSegment[]): Promise<void>;
+  updateSource(source: TextSource): Promise<void>;
+  /** Löscht Quelle und Segmente; eigene Texte sind keine synchronisierten Fortschrittsdaten. */
+  removeSource(id: Id): Promise<void>;
+  segmentsOf(sourceIds: readonly Id[]): Promise<TextSegment[]>;
 }
 
 export interface Clock {

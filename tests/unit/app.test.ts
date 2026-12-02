@@ -1,19 +1,31 @@
+import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
+import {
+  createIdbKeyStatsRepository,
+  createIdbTextLibrary,
+  openTippFitDb,
+} from '../../src/adapters/storage-idb/idb-repositories';
 import {
   createLocalProfileRepository,
   createLocalProgressRepository,
 } from '../../src/adapters/storage-local/local-repositories';
 import { createApp, type AppFacade } from '../../src/application';
 import { decodeProgressCode } from '../../src/domain/codec/progress-code';
-import { course, layout, memoryStorage, stroke, words } from '../helpers';
+import { course, layout, memoryStorage, sentences, stroke, words } from '../helpers';
 
-function makeApp(storage = memoryStorage(), initialCode: string | null = null) {
+let dbCounter = 0;
+
+function makeApp(storage = memoryStorage(), initialCode: string | null = null, dbName?: string) {
   let t = 1_000_000;
   let r = 7;
+  const db = openTippFitDb(dbName ?? `test-${dbCounter++}`);
   return createApp({
     course,
     layout,
     words,
+    sentences,
+    stats: createIdbKeyStatsRepository(db),
+    texts: createIdbTextLibrary(db),
     profiles: createLocalProfileRepository(storage),
     progress: createLocalProgressRepository(storage),
     clock: { now: () => (t += 1000) },
@@ -117,5 +129,61 @@ describe('Anwendung', () => {
     });
     expect(result.ok).toBe(false);
     expect(app.store.get().profiles).toHaveLength(0);
+  });
+
+  it('sammelt Statistik und führt durch das Fit-Training', async () => {
+    const app = makeApp();
+    await app.init();
+    await app.createProfile('Lea', '🐸');
+    for (let round = 0; round < 3; round++) {
+      app.startLesson(0);
+      playLesson(app, 300);
+    }
+    app.openTraining();
+    const intro = app.store.get().trainingIntro!;
+    expect(intro.strokes).toBeGreaterThan(0);
+    app.startTraining();
+    expect(app.store.get().screen).toBe('lesson');
+    expect(app.store.get().lesson?.mode).toBe(
+      intro.ready && intro.targets.length > 0 ? 'training' : 'free',
+    );
+    playLesson(app, 300);
+    expect(app.store.get().screen).toBe('training-result');
+
+    app.openStats();
+    expect(app.store.get().stats?.strokes).toBeGreaterThan(intro.strokes);
+  });
+
+  it('übernimmt eigene Texte in die Lektionen', async () => {
+    const app = makeApp();
+    await app.init();
+    await app.createProfile('Tom', '🐼');
+    const result = await app.importText(
+      'Mein Buch',
+      'Dass alle das Glas halfen, sah ja jeder. Das Salz fall lassen. Kalk und Gas.',
+      'paste',
+    );
+    expect(result.ok).toBe(true);
+    expect(app.store.get().sources).toHaveLength(1);
+
+    // Lektion 4 (a, ö) kennt asdfjklö: Wörter wie "das", "glas" fehlen noch (g), "falls" passt.
+    const unlocked = { ...app.store.get().progress! };
+    for (const i of [0, 1, 2, 3, 4]) {
+      unlocked.lessons[i] = {
+        lessonIndex: i,
+        stars: 3,
+        bestAccuracy: 1,
+        bestCpm: 100,
+        attempts: 1,
+        lastPlayedAt: 0,
+      };
+    }
+    app.store.update((s) => ({ ...s, progress: unlocked }));
+    app.startLesson(5);
+    const words = app.store.get().lesson!.exercises.filter((e) => e.phase === 'words');
+    expect(words.length).toBeGreaterThan(0);
+
+    await app.removeSource(app.store.get().sources[0]!.id);
+    expect(app.store.get().sources).toHaveLength(0);
   });
 });

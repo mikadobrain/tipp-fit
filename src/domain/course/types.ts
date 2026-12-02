@@ -1,4 +1,10 @@
-export type Phase = 'intro' | 'drill' | 'mix' | 'pseudo' | 'words' | 'test';
+/** Phasen einer Lektion. */
+export type LessonPhase = 'intro' | 'drill' | 'mix' | 'pseudo' | 'words' | 'sentences' | 'test';
+/** Alle Phasen, inklusive Fit-Training und Aufwärmen. */
+export type Phase = LessonPhase | 'measure' | 'final' | 'warmup';
+
+/** Platzhalter in `newKeys` für die Umschalttaste (Großbuchstaben). */
+export const SHIFT_KEY = 'Shift';
 
 export const PHASE_LABELS: Record<Phase, string> = {
   intro: 'Kennenlernen',
@@ -6,7 +12,11 @@ export const PHASE_LABELS: Record<Phase, string> = {
   mix: 'Mischübung',
   pseudo: 'Fantasiewörter',
   words: 'Wörter',
+  sentences: 'Sätze',
   test: 'Prüfung',
+  measure: 'Messlauf',
+  final: 'Abschlusslauf',
+  warmup: 'Aufwärmen',
 };
 
 export interface Lesson {
@@ -14,7 +24,7 @@ export interface Lesson {
   /** Stabiler Index über den ganzen Kurs; bestimmt die Position im Zaubercode. Nie ändern. */
   index: number;
   newKeys: string[];
-  phases: Phase[];
+  phases: LessonPhase[];
   boss?: boolean;
 }
 
@@ -32,6 +42,15 @@ export interface StarRule {
   speedFactor: number;
 }
 
+export interface SelectorWeights {
+  target: number;
+  fit: number;
+  familiar: number;
+  repeat: number;
+  /** Temperatur der Softmax-Ziehung: klein = streng nach Bewertung, groß = zufälliger. */
+  temperature: number;
+}
+
 export interface Course {
   id: string;
   version: number;
@@ -39,12 +58,16 @@ export interface Course {
   /** Regeln für 1, 2 und 3 Sterne, in dieser Reihenfolge. */
   stars: [StarRule, StarRule, StarRule];
   /** Zielgröße der Übungstexte je Phase in Zeichen. */
-  lengths: Record<Exclude<Phase, 'intro'>, number> & { boss: number };
+  lengths: Record<Exclude<LessonPhase, 'intro'>, number> & { boss: number };
   /** Gewichtung neuer Tasten (alpha). */
   newKeyWeight: number;
   /** Mindestzahl verschiedener echter Wörter, bevor die Phase "Wörter" läuft. */
   minWords: number;
+  /** Mindestzahl echter Sätze, sonst werden Sätze aus Wörtern gebaut. */
+  minSentences: number;
   /** Ab dieser Lektion ist die Umschalttaste bekannt; davor wird kleingeschrieben. */
   shiftLessonIndex: number;
+  /** Gewichte des didaktischen Selektors (Konzept, Abschnitt 5). */
+  selector: SelectorWeights;
   worlds: World[];
 }
