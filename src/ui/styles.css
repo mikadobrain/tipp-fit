@@ -624,6 +624,13 @@ h2 {
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.15);
 }
 
+.overlay-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
 .overlay-card.save {
   text-align: left;
 }
