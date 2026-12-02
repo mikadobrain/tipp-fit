@@ -26,10 +26,17 @@ Phase 2 (technisch):
 Design (Branch `design/themes-und-spiele`, eingebunden):
 
 - drei Aussehen mit Begleiter: Waldlichtung mit Flinn (Fuchs), Korallenriff mit Okti (Krake), Sternennacht mit Uli (Eule)
-- Wahl beim Anlegen des Profils, später über "Begleiter" auf der Karte; gespeichert im Profil
+- Wahl als erster Schritt beim Anlegen des Profils, später über "Begleiter" auf der Karte; gespeichert im Profil
 - Begleiter in Stimmungen (normal, jubelt, hoppla), Tempo-Tiere als Abzeichen
 - Theme-Dateien unter `src/ui/theme`, Grafiken unter `src/ui/assets`, Vorschau im Dev-Server unter `/design/preview/`
-- Spielmodi (Ballwechsel, Tier-Kapelle, Wettlauf) bisher nur als Design
+
+Spielmodi (Phase 3, vorgezogen):
+
+- Ballwechsel und Tier-Kapelle: Zieltempo mit Zeitfenster, Tempo steigt nach einer Serie im Fenster und sinkt nach verpassten Zielen
+- Wettlauf: Wörter und Sätze gegen das Tempo-Tier, Windschatten als Fenster
+- frei ab der ersten geschafften Lektion, Tempo je Spiel und Profil im Fortschritt
+
+Live: <https://tipp-fit.pages.dev> (Cloudflare Pages, baut jeden Push auf `main`).
 
 ## Lokal mit Docker
 

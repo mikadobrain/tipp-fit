@@ -401,6 +401,24 @@ Ablauf, insgesamt 3 bis 5 Minuten:
 - Ein Ziel, das in drei Trainings hintereinander gut lief, gilt als erledigt und fällt aus der Auswahl.
 - Zu wenig Daten: freies Training mit eigenen Texten auf dem aktuellen Niveau.
 
+**Spielmodi**
+
+Drei Spiele trainieren ein Zieltempo mit sichtbarem Zeitfenster. Sie sind ab der ersten geschafften Lektion frei und nutzen nur die Tasten der höchsten geschafften Lektion; schwache Tasten kommen öfter.
+
+| Spiel | trainiert | Ablauf | Tempo-Regel |
+| --- | --- | --- | --- |
+| Ballwechsel | einzelne Zeichen, Reaktion | 30 Bälle je Runde; die richtige Taste in der Schlagzone schlägt den Ball zurück | 10 Treffer im Fenster in Folge: +5 Anschläge pro Minute; 3 verpasste in Folge: -5 |
+| Tier-Kapelle | gleichmäßiger Rhythmus | 32 Noten je Runde, jede fällt in der Spur ihres Fingers zur Taktlinie | 16 Noten im Fenster in Folge: +5; 3 verpasste in Folge: -5 |
+| Wettlauf | Ausdauer im Fließtext | Wörter oder Sätze wie im freien Training; das Tempo-Tier läuft ab dem ersten Anschlag im Zieltempo | mindestens 75 % im Windschatten oder davor und 90 % Genauigkeit: nächster Lauf +10; unter 35 %: -10 |
+
+- Zeitfenster der Takt-Spiele: Abstand zweier Ziele = 60000 / Tempo ms. Perfekt bis ±12 % davon, gut bis ±35 %, bis ±50 % zählt der Anschlag als früh oder spät, danach ist das Ziel verpasst. Falsche Tasten zählen als Fehler, das Ziel bleibt offen.
+- Jedes Ziel fliegt vier Abstände lang ins Bild. So ist die Zone bei jedem Tempo gleich breit; ein neues Tempo gilt ab dem nächsten Ziel, das auftaucht.
+- Tempo 20 bis 240 Anschläge pro Minute, Start bei 25. Die Tempo-Tiere aus Abschnitt 11 benennen die Stufe, die Anzeige nennt die Treffer bis zum nächsten Tier.
+- Windschatten beim Wettlauf: ±7 % der Strecke um das Tempo-Tier.
+- Domain-Modul `games` mit reinen Zuständen ohne Uhr: Zeiten kommen von außen in der Zeitbasis der Anschläge (`performance.now()`), die UI ruft je Bild `gameTick` auf. Damit sind alle Spiele deterministisch testbar.
+- Gespeichert je Profil und Spiel: Starttempo der nächsten Runde, Bestwert, Anzahl Runden (`Progress.games`), zusammengeführt mit dem Maximum wie bei Lektionen. Der Zaubercode trägt die Spielstände nicht.
+- Der Wettlauf schreibt die Tastenstatistik fort, die Takt-Spiele nicht: Dort misst die Reaktionszeit etwas anderes als beim Tippen.
+
 ## 6. Tipp-Engine
 
 Die Tipp-Engine ist eine reine Zustandsmaschine ohne DOM-Zugriff: Sie bekommt normalisierte Tastenereignisse mit Zeitstempel und liefert neuen Zustand plus Effekte. Dadurch ist sie vollständig per Unit-Test prüfbar und unabhängig vom UI-Framework.
@@ -595,6 +613,7 @@ interface Progress extends Meta {
   courseVersion: number;
   lessons: Record<number, LessonResult>;   // Schlüssel = stabiler Lektionsindex
   readingPositions: Record<Id, number>;    // Modus "Buch abtippen"
+  games?: Partial<Record<'rally' | 'band' | 'race', GameRecord>>; // Spielmodi
 }
 
 interface KeyStat {
@@ -749,7 +768,7 @@ Der Zaubercode packt den Kernfortschritt in 16 Zeichen, die ein Kind abschreiben
 
 **QR-Code**
 
-- Derselbe Link als QR-Code über den Port `QrRenderer`. Nutzen vor allem für Tablets, daher erst mit Tablet-Support (Phase 4).
+- Derselbe Link als QR-Code über den Port `QrRenderer`. Nutzen vor allem für Tablets, daher erst mit Tablet-Support (Phase 5).
 - Druckbare Fortschrittskarte: Name, Avatar, Sterne je Welt, Zaubercode und QR-Code auf einer Seite (Druck-CSS).
 
 **JSON-Export und Import**
@@ -814,7 +833,7 @@ Die Oberfläche zeigt eine Aufgabe pro Bildschirm, große Schrift und eine Tasta
 | Screen | Inhalt |
 | --- | --- |
 | Profilwahl | Avatare der Profile, "Neues Profil" mit Wahl des Begleiters, "Fortschritt laden" (Zaubercode oder QR) |
-| Weltkarte | Welten als Stationen, Lektionen als Punkte mit Sternen, nächste Lektion hervorgehoben, Knöpfe für Fit-Training und Aufwärmen |
+| Weltkarte | Welten als Stationen, Lektionen als Punkte mit Sternen, nächste Lektion hervorgehoben, Knöpfe für Fit-Training, Spiele und Aufwärmen |
 | Übung | Textzeile, virtuelle Tastatur, Hände, Fortschrittsbalken |
 | Ergebnis | Sterne, Tempo-Tier, Genauigkeit, schwächste Taste, "Nochmal" und "Weiter" |
 | Statistik | Tastatur als Farbkarte der Fehler je Taste, Tempoverlauf |
@@ -853,11 +872,11 @@ Die Oberfläche zeigt eine Aufgabe pro Bildschirm, große Schrift und eine Tasta
 | Korallenriff | `ocean` | Okti, Krake | Tasten als Kiesel, Oktis Arme halten die Tastatur |
 | Sternennacht | `night` | Uli, Eule | dunkel für den Abend, Uli sitzt auf einem Ast |
 
-- Das Kind wählt den Begleiter beim Anlegen des Profils; auf der Karte lässt er sich über "Begleiter" wechseln. Gespeichert in `Profile.settings.theme`.
+- Die Wahl der Welt ist der erste Schritt beim Anlegen des Profils, die ganze Seite zeigt sie sofort als Vorschau; auf der Karte lässt er sich über "Begleiter" wechseln. Gespeichert in `Profile.settings.theme`.
 - Technisch: `<html data-theme="…">` folgt dem aktiven Profil. Theme-CSS und Grafiken liegen unter `src/ui/theme` und `src/ui/assets`; Komponenten bleiben unverändert und greifen über ihre Klassen.
 - Begleiter in drei Stimmungen: normal, jubelt (Erfolg), hoppla (null Sterne, aufmunternd). Tempo-Tiere erscheinen als Abzeichen.
 - Übungstext und Tasten bleiben in Atkinson Hyperlegible; Fingerfarben behalten in jedem Aussehen ihre Farbfamilie. `design/tools/check-contrast.mjs` prüft alle Aussehen (Text mindestens 7:1).
-- Spielmodi Ballwechsel, Tier-Kapelle und Wettlauf liegen als Design bereit (`src/ui/theme/games`), die Spiellogik folgt in Phase 4.
+- Spielmodi Ballwechsel, Tier-Kapelle und Wettlauf nutzen das Design (`src/ui/theme/games`), Regeln in Abschnitt 5 (Spielmodi).
 
 **Barrierefreiheit**
 
@@ -889,6 +908,7 @@ tippdichfit/
       engine/                   Tipp-Zustandsmaschine, Metriken
       scoring/                  Sterne, Tempo-Stufen
       generation/               Generatoren, Gewichtung, Markov-Kette
+      games/                    Spielmodi: Takt-Spiele, Wettlauf, Tempo-Regeln, Spielstände
       text/                     Normalisierung, Segmentierung, minLesson, Sperrliste
       progress/                 Fortschritt, Merge-Regeln, Leitner-Plan
       codec/                    Zaubercode: Bitpacking, Crockford-Base32, CRC-8
@@ -976,18 +996,19 @@ Der Fachkern wird fast vollständig per Unit- und Property-Tests abgesichert; Co
 
 ## 14. Umsetzungsphasen
 
-Die Umsetzung läuft in vier Ausbaustufen. Jede ist für sich nutzbar und endet mit einem Prüfpunkt, bevor die nächste beginnt.
+Die Umsetzung läuft in fünf Ausbaustufen. Jede ist für sich nutzbar; Prüfpunkte stehen dort, wo das Risiko liegt. Im Dezember 2026 wurden die Spielmodi vorgezogen, Gerätewechsel-Test und Textimport kommen später.
 
 ```mermaid
 flowchart TB
-  P1["Phase 1: Spielbarer Kern (MVP) - Welten 1 und 2, Tipp-Engine, Profile, Zaubercode"]
-  G1{{"Gate: Praxistest mit Kindern, Schwellen kalibriert"}}
-  P2["Phase 2: Kompletter Kurs und adaptives Training - Welten 3 bis 6, Tasten- und Paarstatistik, Fit-Training, Selektor, eigene Texte, PWA"]
-  G2{{"Gate: Fortschritt übersteht Gerätewechsel, Safari-Test auf dem Mac"}}
-  P3["Phase 3: Eigene Textquellen - PDF, EPUB, MediaWiki, Fortschrittskarte, JSON-Export"]
+  P1["Phase 1: Spielbarer Kern (MVP), fertig - Welten 1 und 2, Tipp-Engine, Profile, Zaubercode"]
+  G1{{"Gate: Praxistest mit Kindern, Schwellen kalibriert (bestanden)"}}
+  P2["Phase 2: Kompletter Kurs, adaptives Training, Design, fertig - Welten 3 bis 6, Tasten- und Paarstatistik, Fit-Training, Selektor, eigene Texte, PWA, drei Welten"]
+  P3["Phase 3: Spielmodi (vorgezogen) - Ballwechsel, Tier-Kapelle, Wettlauf, Tempo je Spiel und Profil"]
+  G2{{"Gate: Fortschritt übersteht Gerätewechsel, Safari-Test auf dem Mac (später)"}}
+  P4["Phase 4: Eigene Textquellen (später) - PDF, EPUB, MediaWiki, Fortschrittskarte, JSON-Export"]
   G3{{"Gate: Golden-File-Tests grün, Import blockiert nie die Oberfläche"}}
-  P4["Phase 4: Ausbau (optional) - Welt 7, Spielmodi, weitere Layouts, Tablets, Backend bei Bedarf"]
-  P1 --> G1 --> P2 --> G2 --> P3 --> G3 --> P4
+  P5["Phase 5: Ausbau (optional) - Welt 7, weitere Layouts, Tablets, Backend bei Bedarf"]
+  P1 --> G1 --> P2 --> P3 --> G2 --> P4 --> G3 --> P5
 ```
 
 Phase 1 ist bewusst klein: Sie beweist Engine, Kursaufbau und Architektur, bevor Import und Backend Komplexität bringen.
@@ -997,10 +1018,13 @@ Phase 1 ist bewusst klein: Sie beweist Engine, Kursaufbau und Architektur, bevor
 | Phase | Stand | Ort |
 | --- | --- | --- |
 | 1 Spielbarer Kern | umgesetzt | `main` |
-| 2 Kurs und adaptives Training | technisch umgesetzt: Welten 3 bis 6, Tasten- und Paarstatistik mit Fehlerarten (IndexedDB), didaktischer Selektor, Fit-Training, Aufwärmen, Wiederholungsplan, Statistik-Seite, eigene Texte (Einfügen, TXT), Offline-Betrieb (PWA), Lizenzdatei im Build | `main` |
-| 2 Design | eingebunden: drei Aussehen mit Begleiter (Waldlichtung, Korallenriff, Sternennacht), Wahl im Profil, Stimmungen, Tempo-Abzeichen; Spielmodi nur als Design | `main`, Quelle Branch `design/themes-und-spiele` |
-| Prüfpunkt 1 Praxistest mit Kindern | offen | - |
-| 3 und 4 | offen | - |
+| Prüfpunkt Praxistest mit Kindern | bestanden (Dezember 2026) | - |
+| 2 Kurs und adaptives Training | umgesetzt: Welten 3 bis 6, Tasten- und Paarstatistik mit Fehlerarten (IndexedDB), didaktischer Selektor, Fit-Training, Aufwärmen, Wiederholungsplan, Statistik-Seite, eigene Texte (Einfügen, TXT), Offline-Betrieb (PWA), Lizenzdatei im Build | `main` |
+| 2 Design | eingebunden: drei Welten mit Begleiter, Wahl als erster Schritt beim Anlegen, Stimmungen, Tempo-Abzeichen | `main`, Quelle Branch `design/themes-und-spiele` |
+| 3 Spielmodi | umgesetzt: Ballwechsel, Tier-Kapelle, Wettlauf mit Tempo je Spiel und Profil | `main` |
+| Live-Betrieb | Cloudflare Pages mit Git-Anbindung, Produktion aus `main` | tipp-fit.pages.dev |
+| Prüfpunkt Gerätewechsel, Safari | später | - |
+| 4 und 5 | später | - |
 
 ## 15. Risiken und offene Fragen
 

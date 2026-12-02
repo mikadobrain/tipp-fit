@@ -1,3 +1,4 @@
+import type { GameId, GameRecord } from '../games/types';
 import type { Stars } from '../scoring/scoring';
 
 /** ULID: zeitlich sortierbar, ohne Server erzeugbar. */
@@ -59,6 +60,8 @@ export interface Progress extends Meta {
   courseVersion: number;
   /** Schlüssel = stabiler Lektionsindex. */
   lessons: Record<number, LessonResult>;
+  /** Spielmodi; fehlt, solange nie gespielt wurde. */
+  games?: Partial<Record<GameId, GameRecord>>;
 }
 
 export const PROFILE_SCHEMA = 1;

@@ -7,6 +7,8 @@ export type {
   AppDeps,
   AppFacade,
   AppState,
+  GameResultView,
+  GameView,
   ImportResult,
   ImportTarget,
   LessonView,
@@ -32,6 +34,36 @@ export { FINGER_NAMES, FINGER_NAMES_DATIVE, locateChar } from '../domain/layout/
 export type { KeyStroke } from '../domain/engine/engine';
 export type { Profile, Progress, ThemeId } from '../domain/progress/types';
 export { DEFAULT_THEME, THEMES, themeOf } from '../domain/progress/types';
-export { isUnlocked, nextLessonIndex, starsOf } from '../domain/progress/progress';
+export {
+  highestCompleted,
+  isUnlocked,
+  nextLessonIndex,
+  starsOf,
+} from '../domain/progress/progress';
+export type { GameId, GameRecord } from '../domain/games/types';
+export { GAME_IDS } from '../domain/games/types';
+export { gameRecordOf } from '../domain/games/records';
+export { GAME_RULES, nextAnimal, stepsToNextAnimal } from '../domain/games/tempo';
+export {
+  applauseOf,
+  GOOD_WINDOW,
+  hitsToNextStep,
+  isInWindow,
+  travelOf,
+  WINDOW_SHARE,
+  type BeatFeedback,
+  type BeatGame,
+  type BeatTarget,
+} from '../domain/games/beat';
+export {
+  animalAt,
+  RACE_PROMOTE,
+  RACE_ZONE,
+  racePositions,
+  type Pace,
+  type RaceGame,
+  type RaceSummary,
+} from '../domain/games/race';
+export { SPEED_ANIMALS, speedAnimal } from '../domain/scoring/scoring';
 export type { Stars, SpeedAnimal } from '../domain/scoring/scoring';
 export { formatCode } from '../domain/codec/progress-code';

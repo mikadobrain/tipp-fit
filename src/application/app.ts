@@ -15,10 +15,29 @@ import {
 } from '../domain/engine/engine';
 import { computeMetrics, weakestKey } from '../domain/engine/metrics';
 import type { Exercise } from '../domain/generation/generators';
-import { buildLessonPlan } from '../domain/generation/lesson-plan';
+import { buildLessonPlan, keyWeights } from '../domain/generation/lesson-plan';
+import {
+  beatPress,
+  beatTick,
+  createBeatGame,
+  type BeatGame,
+  type BeatGameId,
+} from '../domain/games/beat';
+import { gameChars } from '../domain/games/chars';
+import {
+  createRace,
+  raceStroke,
+  raceSummary,
+  type RaceGame,
+  type RaceSummary,
+} from '../domain/games/race';
+import { gameRecordOf, recordGame } from '../domain/games/records';
+import { GAME_RULES } from '../domain/games/tempo';
+import type { GameId } from '../domain/games/types';
 import type { KeyboardLayout } from '../domain/layout/types';
 import {
   dueLessons,
+  highestCompleted,
   highestUnlocked,
   isUnlocked,
   mergeProgress,
@@ -110,7 +129,10 @@ export type Screen =
   | 'training-intro'
   | 'training-result'
   | 'stats'
-  | 'texts';
+  | 'texts'
+  | 'games'
+  | 'game'
+  | 'game-result';
 
 export type SessionMode = 'lesson' | 'training' | 'warmup' | 'free';
 
@@ -165,6 +187,29 @@ export interface TrainingResultView {
   animal: SpeedAnimal;
 }
 
+/** Laufendes Spiel. Zeiten in ms, gleiche Zeitbasis wie die Anschläge. */
+export type GameView =
+  | { kind: 'beat'; id: BeatGameId; lessonIndex: number; beat: BeatGame }
+  | { kind: 'race'; id: 'race'; lessonIndex: number; race: RaceGame };
+
+export interface GameResultView {
+  id: GameId;
+  startCpm: number;
+  /** Tempo der nächsten Runde. */
+  nextCpm: number;
+  /** Höchstes Tempo in dieser Runde (Takt-Spiele) bzw. gelaufenes Tempo (Wettlauf). */
+  reachedCpm: number;
+  best: number;
+  newBest: boolean;
+  animal: SpeedAnimal;
+  hits: number;
+  total: number;
+  inWindow: number;
+  perfect: number;
+  wrong: number;
+  race: RaceSummary | null;
+}
+
 export interface StatsView {
   strokes: number;
   keys: { key: string; attempts: number; errorRate: number; latency: number }[];
@@ -182,6 +227,8 @@ export interface AppState {
   trainingIntro: TrainingIntroView | null;
   trainingResult: TrainingResultView | null;
   stats: StatsView | null;
+  game: GameView | null;
+  gameResult: GameResultView | null;
   sources: TextSource[];
   pendingCode: string | null;
   notice: string | null;
@@ -217,6 +264,12 @@ export interface AppFacade {
   retryLesson(): void;
   continueFromResult(): void;
   openStats(): void;
+  openGames(): void;
+  /** Startet ein Spiel; `t` in der Zeitbasis der Anschläge (performance.now()). */
+  startGame(id: GameId, t: number): void;
+  /** Bildtakt des Spiels: verpasste Ziele abschließen, neue planen. */
+  gameTick(t: number): void;
+  abortGame(): void;
   openTexts(): Promise<void>;
   importText(title: string, text: string, kind: TextSource['kind']): Promise<TextImportResult>;
   toggleSource(id: Id): Promise<void>;
@@ -239,6 +292,8 @@ export function createApp(deps: AppDeps): AppFacade {
     trainingIntro: null,
     trainingResult: null,
     stats: null,
+    game: null,
+    gameResult: null,
     sources: [],
     pendingCode: deps.initialCode,
     notice: null,
@@ -456,6 +511,85 @@ export function createApp(deps: AppDeps): AppFacade {
     return lesson;
   }
 
+  /** Spiele nutzen die Tasten der höchsten geschafften Lektion. */
+  function gameLessonIndex(): number | null {
+    const { progress } = store.get();
+    return progress ? highestCompleted(course, progress) : null;
+  }
+
+  function finishGame(view: GameView) {
+    const { profile, progress } = store.get();
+    if (!profile || !progress) return;
+    const before = gameRecordOf(progress, view.id);
+    let result: GameResultView;
+    if (view.kind === 'beat') {
+      const { beat } = view;
+      result = {
+        id: view.id,
+        startCpm: beat.startCpm,
+        nextCpm: beat.cpm,
+        reachedCpm: beat.maxCpm,
+        best: Math.max(before.best, beat.maxCpm),
+        newBest: beat.maxCpm > before.best,
+        animal: speedAnimal(beat.maxCpm),
+        hits: beat.hits,
+        total: beat.targets.length,
+        inWindow: beat.inWindow,
+        perfect: beat.perfect,
+        wrong: beat.wrong,
+        race: null,
+      };
+    } else {
+      const { race } = view;
+      const summary = raceSummary(race);
+      const promoted = summary.nextCpm > race.cpm;
+      keyStats = updateStats(
+        ensureStats(profile.id),
+        layout,
+        race.engine.target,
+        race.engine.strokes,
+        now(),
+      );
+      saveStats();
+      result = {
+        id: 'race',
+        startCpm: race.cpm,
+        nextCpm: summary.nextCpm,
+        reachedCpm: promoted ? race.cpm : 0,
+        best: promoted ? Math.max(before.best, race.cpm) : before.best,
+        newBest: promoted && race.cpm > before.best,
+        animal: speedAnimal(race.cpm),
+        hits: race.engine.target.length,
+        total: race.engine.target.length,
+        inWindow: 0,
+        perfect: 0,
+        wrong: race.engine.strokes.filter((s) => !s.correct).length,
+        race: summary,
+      };
+    }
+    const updated = recordGame(
+      progress,
+      view.id,
+      { nextCpm: result.nextCpm, reachedCpm: result.reachedCpm },
+      now(),
+    );
+    store.update((s) => ({
+      ...s,
+      screen: 'game-result',
+      progress: updated,
+      game: null,
+      gameResult: result,
+    }));
+    deps.progress.save(updated).catch(fail('Fortschritt konnte nicht gespeichert werden.'));
+    requestPersistence();
+  }
+
+  function updateGame(view: GameView) {
+    const finished = view.kind === 'beat' ? view.beat.finished : view.race.finishedAt !== null;
+    if (finished) finishGame(view);
+    else store.update((s) => ({ ...s, game: view }));
+  }
+
   async function activate(profile: Profile) {
     const progress = await loadProgress(profile.id);
     keyStats = await deps.stats.get(profile.id).catch(() => null);
@@ -553,6 +687,8 @@ export function createApp(deps: AppDeps): AppFacade {
         trainingIntro: null,
         trainingResult: null,
         stats: null,
+        game: null,
+        gameResult: null,
       }));
     },
 
@@ -627,7 +763,14 @@ export function createApp(deps: AppDeps): AppFacade {
     },
 
     stroke(stroke) {
-      const { lesson } = store.get();
+      const { lesson, game } = store.get();
+      if (game) {
+        if (stroke.char === '\n') return;
+        if (game.kind === 'beat')
+          updateGame({ ...game, beat: beatPress(game.beat, stroke.char, stroke.t) });
+        else updateGame({ ...game, race: raceStroke(game.race, stroke) });
+        return;
+      }
       if (!lesson) return;
       if (lesson.phaseDone) {
         if (stroke.char === ' ' || stroke.char === '\n') facade.nextPhase();
@@ -741,6 +884,49 @@ export function createApp(deps: AppDeps): AppFacade {
           errorKinds: stats.errorKinds,
         },
       }));
+    },
+
+    openGames() {
+      store.update((s) => ({ ...s, screen: 'games', game: null, gameResult: null }));
+    },
+
+    startGame(id, t) {
+      const { profile, progress } = store.get();
+      const lessonIndex = gameLessonIndex();
+      if (!profile || !progress || lessonIndex === null) return;
+      const record = gameRecordOf(progress, id);
+      const rng = sfc32(deps.entropy.randomUint32());
+      let view: GameView;
+      if (id === 'race') {
+        const stats = ensureStats(profile.id);
+        const plan = buildFreePlan(
+          { course, lessonIndex, segments: segments(), stats, ownShare: ownShare() },
+          rng,
+        );
+        const text = plan[plan.length - 1]?.text ?? '';
+        if (text.length === 0) return;
+        view = { kind: 'race', id, lessonIndex, race: createRace(text, record.cpm) };
+      } else {
+        const allowed = new Set(
+          [...allowedKeys(course, lessonIndex)].filter((k) => k !== SHIFT_KEY),
+        );
+        const weights = keyWeights(allowed, [], course.newKeyWeight, weaknessMap(keyStats));
+        const chars = gameChars(weights, GAME_RULES[id].roundLength, rng);
+        if (chars.length === 0) return;
+        view = { kind: 'beat', id, lessonIndex, beat: createBeatGame(id, chars, record.cpm, t) };
+      }
+      store.update((s) => ({ ...s, screen: 'game', game: view, gameResult: null }));
+    },
+
+    gameTick(t) {
+      const { game } = store.get();
+      if (!game || game.kind !== 'beat') return;
+      const beat = beatTick(game.beat, t);
+      if (beat !== game.beat) updateGame({ ...game, beat });
+    },
+
+    abortGame() {
+      store.update((s) => ({ ...s, screen: 'games', game: null }));
     },
 
     async openTexts() {
