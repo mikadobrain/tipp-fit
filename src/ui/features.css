@@ -286,3 +286,208 @@ textarea {
   outline-offset: 2px;
   border-radius: 3px;
 }
+
+/* Elternbereich: Import und Sicherung (Phase 4) */
+.texts .topbar h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.texts h3 {
+  margin: 1.2rem 0 0.4rem;
+}
+
+.drop-zone {
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-card, 18px);
+  padding: 0.8rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.drop-zone.dragging {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.url-row {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-end;
+}
+
+.url-row label {
+  flex: 1;
+  margin-bottom: 0 !important;
+}
+
+.url-row input {
+  width: 100%;
+}
+
+.texts label.check {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
+.texts label.check input {
+  width: auto;
+  flex: none;
+  margin: 0;
+}
+
+.texts .origin {
+  display: block;
+  font-size: 0.75rem;
+  word-break: break-all;
+}
+
+.busy {
+  color: var(--accent);
+}
+
+/* Fortschrittskarte: auf dem Bildschirm wie eine Karte, im Druck schwarz auf weiß */
+.progress-card {
+  background: var(--card);
+  color: var(--ink);
+  border-radius: var(--radius-card, 18px);
+  padding: 1.4rem 1.6rem;
+  max-width: 46rem;
+  margin: 0 auto;
+}
+
+.progress-card > header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.progress-card h1 {
+  margin: 0;
+}
+
+.progress-card .avatar.big {
+  font-size: 3.2rem;
+}
+
+.progress-card .code-box {
+  display: flex;
+  gap: 1.4rem;
+  align-items: center;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 0.8rem 1rem;
+  margin-top: 1rem;
+}
+
+.progress-card .code-box > div {
+  flex: 1;
+}
+
+.progress-card .code {
+  font-size: 1.8rem;
+  letter-spacing: 0.08em;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  margin: 0.2rem 0 0.6rem;
+}
+
+.progress-card .link-text {
+  word-break: break-all;
+}
+
+.progress-card .qr {
+  width: 9.5rem;
+  height: 9.5rem;
+  flex: none;
+}
+
+.star-bar {
+  display: inline-block;
+  width: 6rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--line);
+  vertical-align: middle;
+  overflow: hidden;
+}
+
+.star-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--star);
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body,
+  .app {
+    background: #fff !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .progress-card,
+  .progress-card * {
+    visibility: visible;
+  }
+
+  .progress-card {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    color: #000;
+    background: #fff;
+    box-shadow: none;
+    border: 1px solid #999;
+  }
+
+  .progress-card .muted {
+    color: #333;
+  }
+
+  .star-bar,
+  .star-bar > span {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
+
+.restore-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  align-items: center;
+}
+
+.file-link {
+  position: relative;
+  cursor: pointer;
+  color: var(--accent);
+  padding: 0.2em 0.3em;
+  text-decoration: underline;
+}
+
+.file-link:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.file-link input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}

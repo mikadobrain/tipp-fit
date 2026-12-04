@@ -92,6 +92,21 @@ export function ProfilesScreen({ app, state }: Props) {
 
   const code = state.pendingCode ?? (showCodeEntry ? codeInput : null);
 
+  /** Sicherung aus dem Elternbereich eines anderen Geräts: alle Profile auf einmal. */
+  const restoreBackup = async (file: File) => {
+    const result = await app.importBackup(await file.text());
+    if (!result.ok) {
+      setError(
+        result.error === 'schema'
+          ? 'Diese Sicherung stammt aus einer neueren Version. Bitte die Seite neu laden.'
+          : 'Das ist keine Sicherungsdatei von tipp-fit.',
+      );
+      return;
+    }
+    setError(null);
+    setCreating(false);
+  };
+
   const runImport = async (target: Parameters<AppFacade['importCode']>[1]) => {
     if (!code) return;
     const result = await app.importCode(code, target);
@@ -169,9 +184,24 @@ export function ProfilesScreen({ app, state }: Props) {
       ) : (
         <section class="code-entry">
           {!showCodeEntry ? (
-            <button class="link" onClick={() => setShowCodeEntry(true)}>
-              Ich habe einen Zaubercode
-            </button>
+            <div class="restore-links">
+              <button class="link" onClick={() => setShowCodeEntry(true)}>
+                Ich habe einen Zaubercode
+              </button>
+              <label class="link file-link">
+                Ich habe eine Sicherungsdatei
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={(e) => {
+                    const input = e.currentTarget as HTMLInputElement;
+                    const file = input.files?.[0];
+                    input.value = '';
+                    if (file) void restoreBackup(file);
+                  }}
+                />
+              </label>
+            </div>
           ) : (
             <div class="card import">
               <h2>Zaubercode eingeben</h2>

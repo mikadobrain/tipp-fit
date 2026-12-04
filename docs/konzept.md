@@ -41,13 +41,13 @@ flowchart LR
   end
   subgraph kern[Kern - reines TypeScript]
     APP[application - Use Cases, AppFacade, Store]
-    DOM[domain - Kurs, Tipp-Engine, Generatoren, Selektor, Bewertung, Statistik, Zaubercode]
-    PORTS[ports - Repositories, TextExtractor, UrlFetcher, RandomSource, Clock, SoundPlayer, QrRenderer]
+    DOM[domain - Kurs, Tipp-Engine, Generatoren, Selektor, Bewertung, Statistik, Zaubercode, Sicherung]
+    PORTS[ports - Repositories, TextExtractor, TextSegmenter, UrlFetcher, RandomSource, Clock, SoundPlayer, QrEncoder]
   end
   subgraph getrieben[Getriebene Adapter]
     ST[Speicher - localStorage, IndexedDB]
-    EX[Textextraktion - pdf.js, fflate, Readability]
-    NET[Netzwerk - MediaWikiFetcher, DirectFetcher]
+    EX[Textextraktion - pdf.js, fflate, Import-Worker]
+    NET[Netzwerk - MediaWikiFetcher]
     INF[Infrastruktur - Zufall, Web Audio, QR]
   end
   UI --> APP
@@ -71,7 +71,7 @@ Jeder Pfeil zeigt in Richtung der Abhängigkeit. Der Kern importiert nichts von 
 | `domain` | Kurs, Tipp-Engine, Bewertung, Übungsgeneratoren, Textfilter, Merge-Regeln, Zaubercode | nur `domain` |
 | `ports` | TypeScript-Interfaces für alles Externe | `domain`-Typen |
 | `application` | Use Cases wie `StartLesson`, `ProcessKeystroke`, `FinishLesson`, `ImportTextSource`, `ApplyProgressCode` | `domain`, `ports` |
-| `adapters` | Implementierungen der Ports mit Bibliotheken (IndexedDB, pdf.js, fflate, Readability, Web Audio, QR) | `ports`, `domain`, Bibliotheken |
+| `adapters` | Implementierungen der Ports mit Bibliotheken (IndexedDB, pdf.js, fflate, qrcode-generator, Web Audio) | `ports`, `domain`, Bibliotheken |
 | `ui` | Screens und Komponenten, rendert View-State | nur `application` (über `AppFacade`) |
 | `bootstrap.ts` | Composition Root: erzeugt Adapter und verdrahtet sie mit den Use Cases | alles |
 
@@ -137,13 +137,13 @@ Empfehlung: TypeScript, Vite und Preact als schlanke Basis, alle Spezialbiblioth
 | Speicher klein | localStorage | synchron, einfach, reicht für Profile und Fortschritt | Repository-Adapter |
 | Speicher groß | IndexedDB über `idb` (dünner Promise-Wrapper) | Texte, Statistik, Index-Abfragen | Dexie oder Remote-Repository |
 | PDF | pdf.js (`pdfjs-dist`), im Worker, lazy | verbreiteter Standard für Textextraktion | anderer `TextExtractor` |
-| EPUB | fflate (ZIP) plus `DOMParser` | EPUB ist ZIP mit XHTML; ein EPUB-Reader wie epub.js ist unnötig, weil nichts gerendert wird | JSZip |
-| Webseiten | `@mozilla/readability` plus `DOMParser` | extrahiert Haupttext aus HTML | anderer Extraktor oder Backend-Proxy |
+| EPUB | fflate (ZIP) plus eigener XHTML-Tokenizer ohne DOM | EPUB ist ZIP mit XHTML; ein EPUB-Reader wie epub.js ist unnötig, weil nichts gerendert wird. Ohne DOM läuft alles im Import-Worker | JSZip |
+| Webseiten | nur MediaWiki-API (Textauszug, sonst HTML über denselben Tokenizer) | andere Seiten erlauben keinen Abruf aus dem Browser (CORS); Readability erst mit Abrufdienst | anderer Extraktor oder Backend-Proxy |
 | Zufall | eigener seeded PRNG (sfc32 oder mulberry32) | reproduzierbar und testbar | - |
 | Segmentierung | `Intl.Segmenter` (Satz, Wort) | im Browser eingebaut, keine Bibliothek | Regex-Fallback |
-| QR-Code | kleine QR-Bibliothek ohne Abhängigkeiten (z.B. qrcode-generator) | optional, sinnvoll erst mit Tablet-Support | `QrRenderer`-Port |
+| QR-Code | qrcode-generator, erst bei Bedarf geladen | klein, ohne Abhängigkeiten; QR-Code auf der Fortschrittskarte | `QrEncoder`-Port |
 | Audio | Web Audio API | keine Bibliothek nötig | `SoundPlayer`-Port |
-| Validierung | valibot | Import-Dateien und Zaubercode prüfen, klein | zod |
+| Validierung | eigener Prüfer im Kern (`domain/backup`) | Sicherungsdateien prüfen; der Kern bleibt ohne Bibliothek, kaputte Einträge werden einzeln übersprungen | valibot oder zod im Adapter |
 | PWA | vite-plugin-pwa (Workbox) | Manifest und Service Worker, offline | handgeschriebener Service Worker |
 | Tests | Vitest, fast-check, Playwright | Unit, Property-based, E2E inklusive WebKit | - |
 | Architekturprüfung | dependency-cruiser | erzwingt Schichtregeln im CI | eslint-plugin-boundaries |
@@ -156,9 +156,9 @@ Empfehlung: TypeScript, Vite und Preact als schlanke Basis, alle Spezialbiblioth
 | idb | IndexedDB | ISC | ja |
 | fflate | EPUB entpacken | MIT | ja |
 | pdfjs-dist | PDF | Apache-2.0 | ja |
-| @mozilla/readability | Webseiten | Apache-2.0 | ja |
+| @mozilla/readability | Webseiten | Apache-2.0 | nein, erst mit Abrufdienst |
 | qrcode-generator | QR-Code | MIT | ja |
-| valibot | Validierung | MIT | ja |
+| valibot | Validierung | MIT | nein, eigener Prüfer |
 | ulid | IDs | MIT | ja |
 | workbox-window | PWA | MIT | ja |
 | @fontsource/atkinson-hyperlegible, @fontsource/andika | Schriften | OFL-1.1 | ja |
@@ -167,7 +167,7 @@ Empfehlung: TypeScript, Vite und Preact als schlanke Basis, alle Spezialbiblioth
 
 Pflichten beim Ausliefern: Copyright- und Lizenzhinweise beibehalten (MIT, ISC), Lizenztext und ggf. NOTICE mitliefern (Apache-2.0), Schriften nicht einzeln verkaufen (OFL). Umsetzung: Der Build erzeugt automatisch eine Datei `third-party-licenses.txt`, verlinkt in der Info-Seite.
 
-**Bundle-Strategie:** Start-Bundle nur mit Kern, UI und Grundkurs. pdf.js, fflate, Readability und QR laden per `import()` erst, wenn jemand den Elternbereich bzw. den Import öffnet.
+**Bundle-Strategie:** Start-Bundle nur mit Kern, UI und Grundkurs. pdf.js (rund 130 KB gzip plus Worker) und qrcode-generator laden per `import()` erst beim ersten PDF bzw. der ersten Fortschrittskarte; der Service Worker cacht pdf.js erst dann. fflate steckt nur im Import-Worker.
 
 ## 4. Didaktisches Kurskonzept
 
@@ -509,22 +509,24 @@ Eigene Texte (Buch, PDF, Webseite, eingefügter Text) laufen durch eine lokale P
 | Eingefügter Text | Textfeld | `PasteExtractor` | keine |
 | TXT, Markdown | Datei-Upload, Drag & Drop | `PlainTextExtractor` | UTF-8, Fallback Windows-1252 über `TextDecoder` |
 | PDF | Datei-Upload | `PdfJsExtractor` (Worker, lazy) | nur PDFs mit Textebene; gescannte PDFs brauchen OCR, nicht im ersten Wurf |
-| EPUB | Datei-Upload | `EpubExtractor` (fflate plus `DOMParser`) | DRM-geschützte EPUBs sind nicht lesbar |
-| Weblink | URL im Elternbereich | `UrlFetcher`-Kette | nur Seiten, die Abruf aus dem Browser erlauben (siehe unten) |
+| EPUB | Datei-Upload | `extractEpub` (fflate plus XHTML-Tokenizer, im Import-Worker) | DRM-geschützte EPUBs sind nicht lesbar |
+| Weblink | Link im Elternbereich | `MediaWikiFetcher` | nur Wikipedia, Wikisource, Wikibooks, Klexikon und MiniKlexikon (siehe unten) |
 | Eingebauter Korpus | mitgeliefert | `BuiltinCorpus` | nur gemeinfreie Texte (entschieden); aktuell 1318 Sätze aus Grimms Märchen (Gutenberg 77905) und Die Biene Maja (Gutenberg 21021), aufbereitet mit scripts/build-sentences.ts: alte Schreibung modernisiert oder aussortiert, Plattdeutsch und für Kinder ungeeignete Sätze gefiltert |
 
 **Pipeline**
 
-1. Import: Datei oder Text entgegennehmen, Größenlimit prüfen (Vorschlag 50 MB Datei, 20 MB entpackter Text).
-2. Extraktion im Worker: Der Format-Adapter liefert `RawDocument { title, blocks: string[] }`, also Absätze in Lesereihenfolge.
-   - PDF: `getTextContent()` je Seite, Zeilen über die y-Koordinaten rekonstruieren, wiederkehrende Kopf- und Fußzeilen sowie Seitenzahlen entfernen (Zeilen, die auf über der Hälfte der Seiten gleich vorkommen), Silbentrennung am Zeilenende zusammenführen.
-   - EPUB: ZIP entpacken, `META-INF/container.xml` lesen, OPF-Datei finden, XHTML-Dateien in Spine-Reihenfolge per `DOMParser` laden, `textContent` je Blockelement (`p`, `h1` bis `h6`, `li`). Inhaltsverzeichnis, Bilder und Fußnoten auslassen.
-   - Web: HTML per `DOMParser` parsen, Haupttext mit Readability herauslösen.
+1. Import: Datei, Link oder Text entgegennehmen, Format an den ersten Bytes erkennen (`detectFormat`), Größenlimit prüfen (50 MB Datei, 2 Mio. Zeichen Text; längere Bücher werden am letzten ganzen Absatz gekürzt).
+2. Extraktion: Der Format-Adapter liefert `RawDocument { title, blocks: string[] }`, also Absätze in Lesereihenfolge.
+   - PDF: pdf.js in seinem eigenen Worker, `getTextContent()` je Seite, Zeilen über die y-Koordinaten rekonstruieren, wiederkehrende Kopf- und Fußzeilen sowie Seitenzahlen entfernen (Zeilen, die oben oder unten auf über der Hälfte der Seiten gleich vorkommen), Absätze an großen Abständen trennen, über Seitenwechsel fortsetzen, solange der Satz nicht zu Ende ist. Kennwortgeschützte PDFs melden "geschützt", PDFs ohne Textebene "kein Text".
+   - EPUB im Import-Worker: ZIP entpacken (nur Text-Dateien, Grenzen gegen ZIP-Bomben), `META-INF/container.xml` lesen, OPF-Datei finden, XHTML-Dateien in Spine-Reihenfolge, `linear="no"` und Inhaltsverzeichnis überspringen, Absätze über einen XHTML-Tokenizer ohne DOM. Fußnoten, Anmerkungszeichen, Bilder, Skripte fallen weg. `encryption.xml` mit mehr als Font-Verschleierung heißt Kopierschutz.
+   - Web: MediaWiki-API mit `origin=*`, zuerst Textauszug (`prop=extracts`), sonst HTML der Seite über denselben Tokenizer; Anhänge wie Einzelnachweise und Weblinks fallen weg.
 3. Normalisierung (Tabelle unten).
-4. Segmentierung mit `Intl.Segmenter` in Sätze und Wörter, Regex als Fallback.
+4. Segmentierung mit `Intl.Segmenter` in Sätze und Wörter, Regex als Fallback; im Browser im Import-Worker (Port `TextSegmenter`).
 5. Indexierung je Segment: benötigte Tasten, Länge, Schwierigkeit, Buchstabenpaare, Häufigkeit in der Quelle, Inhaltsfilter-Flag und `minLesson`.
-6. Speicherung der Segmente plus Quell-Metadaten in IndexedDB.
+6. Speicherung der Segmente plus Quell-Metadaten (Art, Herkunft) in IndexedDB. Die Datei selbst wird nicht gespeichert.
 7. Auswahl zur Übungszeit über den Index `minLesson`.
+
+Ein Import läuft mit Zeitlimit (120 s, im Worker 90 s) und lässt sich abbrechen; die Oberfläche bleibt dabei bedienbar.
 
 **Kernidee `minLesson`:** Weil der Kurs kumulativ ist, gibt es für jedes Segment genau eine früheste Lektion, ab der alle seine Zeichen bekannt sind. Dieser Wert wird beim Import berechnet und indiziert. Die Abfrage "alle Sätze für Lektion 17" ist dann eine einfache Bereichsabfrage `minLesson <= 17`, ohne Textanalyse zur Laufzeit. Ein zweiter Wert `minLessonLower` gilt für die kleingeschriebene Variante (siehe unten). Beide Werte sind Ränge in der Kursreihenfolge, nicht Lektionsindizes (Abschnitt 4). Gespeicherte Segmente eigener Texte werden beim Laden neu bewertet, damit eine geänderte Kursreihenfolge sofort gilt.
 
@@ -559,10 +561,12 @@ Welche Wörter und Sätze aus eigenen Texten drankommen, entscheidet der didakti
 
 Browser lassen Skripte fremde Seiten nur lesen, wenn diese per CORS-Header zustimmen. Die meisten Seiten tun das nicht. Deshalb eine Kette von Fetchern hinter dem Port `UrlFetcher`:
 
-1. `MediaWikiFetcher` für Wikipedia, Wikisource und andere MediaWiki-Seiten: Die Action API erlaubt anonyme Abrufe von jeder Herkunft, wenn der Parameter `origin=*` gesetzt ist ([MediaWiki: API:Cross-site requests](https://www.mediawiki.org/wiki/API:Cross-site_requests)). Kinderlexika auf MediaWiki-Basis vor Umsetzung einzeln prüfen.
-2. `DirectFetcher`: normales `fetch(url)`, klappt bei Seiten mit passendem `Access-Control-Allow-Origin`.
-3. Fehlschlag: Die UI bietet an, den Text auf der Seite zu markieren, zu kopieren und einzufügen.
-4. Später mit Backend: `ProxyFetcher` als eigener Abrufdienst ersetzt Schritt 2. Öffentliche CORS-Proxys werden bewusst nicht genutzt (Datenschutz, Zuverlässigkeit).
+1. `MediaWikiFetcher` für Wikipedia, Wikisource, Wikibooks, Klexikon und MiniKlexikon: Die Action API erlaubt anonyme Abrufe von jeder Herkunft, wenn der Parameter `origin=*` gesetzt ist ([MediaWiki: API:Cross-site requests](https://www.mediawiki.org/wiki/API:Cross-site_requests)). Klexikon und MiniKlexikon liefern keinen Textauszug, dort kommt das HTML der Seite. Dieselbe Liste steht in der Content Security Policy (`connect-src`).
+2. Andere Seiten: nicht umgesetzt. Ein direkter Abruf scheitert meist an CORS und bräuchte eine offene CSP.
+3. Fehlschlag: Die UI rät, den Text auf der Seite zu markieren, zu kopieren und einzufügen.
+4. Später mit Backend: `ProxyFetcher` als eigener Abrufdienst für beliebige Seiten. Öffentliche CORS-Proxys werden bewusst nicht genutzt (Datenschutz, Zuverlässigkeit).
+
+Der Abruf geht direkt vom Browser zum Wiki; die Datenschutzerklärung nennt die Betreiber.
 
 **Kinderschutz und Rechte**
 
@@ -650,7 +654,8 @@ interface SessionLog extends Meta {
 
 interface TextSource extends Meta {
   title: string;
-  kind: 'paste' | 'txt' | 'pdf' | 'epub' | 'url' | 'builtin';
+  kind: 'paste' | 'txt' | 'md' | 'pdf' | 'epub' | 'web';
+  origin?: string;             // Dateiname oder Adresse, nur zur Anzeige
   origin?: string;                         // URL oder Dateiname
   profileIds: Id[] | 'all';
   enabled: boolean;
@@ -777,14 +782,15 @@ Der Zaubercode packt den Kernfortschritt in 16 Zeichen, die ein Kind abschreiben
 
 **QR-Code**
 
-- Derselbe Link als QR-Code über den Port `QrRenderer`. Nutzen vor allem für Tablets, daher erst mit Tablet-Support (Phase 5).
-- Druckbare Fortschrittskarte: Name, Avatar, Sterne je Welt, Zaubercode und QR-Code auf einer Seite (Druck-CSS).
+- Derselbe Link als QR-Code über den Port `QrEncoder` (qrcode-generator, Fehlerkorrektur M). Die UI zeichnet die Modulmatrix selbst als SVG.
+- Druckbare Fortschrittskarte (umgesetzt): Name, Avatar, Sterne und geschaffte Lektionen je Welt, Zaubercode, Link und QR-Code auf einer Seite (Druck-CSS). Erreichbar über "Fortschritt sichern", dann "Karte drucken".
 
 **JSON-Export und Import**
 
-- Datei `tippdichfit-<name>-<datum>.json` mit allen Profilen, Fortschritt, Tastenstatistik und Sitzungsprotokoll.
-- Kopf: `{ "format": "tippdichfit-export", "schema": 1, "exportedAt": … }`. Beim Import prüft ein Schema-Validator (valibot) die Struktur, danach laufen Migrationen und Merge.
-- Textquellen nur als Metadaten; Option "mit Texten exportieren" für den eigenen Gerätewechsel.
+- Datei `tippdichfit-<name>-<datum>.json` (bei mehreren Profilen `alle`) mit allen Profilen samt Tombstones, Fortschritt mit Spielständen und Tastenstatistik. Ein Sitzungsprotokoll gibt es noch nicht.
+- Kopf: `{ "format": "tippdichfit-export", "schema": 1, "exportedAt": …, "courseId", "courseVersion" }`. Beim Import prüft ein eigener Prüfer im Kern (`parseBackup`) jeden Datensatz; kaputte Einträge werden übersprungen und gezählt, ein neueres Schema wird abgelehnt. Danach laufen die Merge-Regeln (`mergeBackup`).
+- Textquellen nur als Metadaten; Option "Eigene Texte mitnehmen" legt die Segmente bei. Ohne Segmente wird eine Quelle auf dem neuen Gerät nicht angelegt.
+- Speichern und Einlesen im Elternbereich; Einlesen geht auch auf dem Profilbildschirm, damit ein neues Gerät kein leeres Profil braucht.
 
 **Merge-Regeln** (gleich für Code, Link, JSON und später Sync)
 
@@ -925,6 +931,7 @@ tippdichfit/
       text/                     Normalisierung, Segmentierung, minLesson, Sperrliste, Zeilenumbruch
       progress/                 Fortschritt, Merge-Regeln, Leitner-Plan
       codec/                    Zaubercode: Bitpacking, Crockford-Base32, CRC-8
+      backup/                   JSON-Sicherung: Format, Prüfung, Merge
     ports/                      Interfaces aller Ports
     application/
       use-cases/                StartLesson, ProcessKeystroke, FinishLesson,
@@ -936,9 +943,9 @@ tippdichfit/
       storage-idb/              IndexedDB-Repositories (idb)
       extract-text/             TXT, eingefügter Text
       extract-pdf/              pdf.js
-      extract-epub/             fflate + DOMParser
-      extract-web/              Readability
-      fetch/                    MediaWikiFetcher, DirectFetcher
+      extract-epub/             fflate + XHTML-Tokenizer, im Import-Worker
+      extract-web/              später, mit Abrufdienst
+      fetch/                    MediaWikiFetcher (Allowlist wie CSP)
       worker-bridge/            Extraktion im Worker hinter TextExtractor
       input/                    DOM-Tastenereignisse -> KeyStroke
       audio/                    Web Audio
@@ -977,7 +984,7 @@ Der Fachkern wird fast vollständig per Unit- und Property-Tests abgesichert; Co
 | Unit | Vitest | Engine-Reducer, Bewertung, Zaubercode, Merge-Regeln, Normalisierung, Freischaltung |
 | Property-based | fast-check | Generatoren liefern nur erlaubte Zeichen; Zaubercode encode und decode verlustfrei; Merge idempotent und reihenfolgeunabhängig |
 | Contract | Vitest | eine gemeinsame Testsuite, die jeder Repository- und Extractor-Adapter bestehen muss. Das ist die Absicherung für jeden Technologiewechsel. |
-| Golden Files | Vitest | Beispiel-PDF, -EPUB und -HTML ergeben exakt den erwarteten Text |
+| Golden Files | Vitest | Beispiel-PDF und -EPUB (tests/fixtures, erzeugt mit scripts/make-fixtures.py) ergeben exakt den erwarteten Text; MediaWiki-HTML als Unit-Test |
 | E2E | Playwright (Chromium, Firefox, WebKit) | Lektion durchtippen, Fehler, Umlaute, tote Tasten, Zaubercode, Import |
 
 **Architekturregeln im CI** (dependency-cruiser)
@@ -989,15 +996,15 @@ Der Fachkern wird fast vollständig per Unit- und Property-Tests abgesichert; Co
 
 **Sicherheit**
 
-- Fremdinhalte aus EPUB, PDF und Web werden nur als Text verarbeitet (`textContent`), nie per `innerHTML` eingefügt. `DOMParser` führt keine Skripte aus.
-- Content Security Policy: `default-src 'self'`, keine Inline-Skripte, Fonts und Bibliotheken selbst gehostet. Zielkonflikt: Freie Weblinks brauchen `connect-src https:`; alternativ eine Allowlist (nur MediaWiki-Hosts). Empfehlung: Allowlist im MVP, Freigabe erst mit Proxy.
-- Parser laufen im Worker mit Zeitlimit und `AbortSignal`. Ein hängender Import blockiert nie die Oberfläche.
-- Limits gegen ZIP-Bomben: EPUB wird höchstens bis zur Grenze aus Abschnitt 7 entpackt, Dateien mit absurdem Kompressionsverhältnis werden abgelehnt.
+- Fremdinhalte aus EPUB, PDF und Web werden nur als Text verarbeitet, nie als HTML eingefügt. Der XHTML-Tokenizer erzeugt nur Text, ohne DOM und ohne Skripte.
+- Content Security Policy: `default-src 'self'`, keine Inline-Skripte, Fonts und Bibliotheken selbst gehostet. `connect-src` erlaubt nur die MediaWiki-Hosts aus Abschnitt 7 (umgesetzt); freie Weblinks erst mit Abrufdienst.
+- EPUB und Segmentierung laufen im Import-Worker mit Zeitlimit und Abbruch; ein hängender Worker wird beendet und beim nächsten Import neu gestartet. PDF parst pdf.js in seinem eigenen Worker. Ein hängender Import blockiert nie die Oberfläche.
+- Limits gegen ZIP-Bomben: EPUB entpackt nur Text-Dateien bis 40 MB, Dateien mit einem Kompressionsverhältnis über 100 werden abgelehnt.
 - Keine Drittanbieter-Skripte, kein Tracking, keine externen Fonts.
 
 **Performance-Budget**
 
-- Start-Bundle höchstens 100 KB gzip ohne Inhalte; pdf.js, fflate, Readability und QR nur per `import()`.
+- Start-Bundle höchstens 100 KB gzip ohne Inhalte; pdf.js und QR nur per `import()`.
 - Anschlagverarbeitung inklusive Darstellung unter 16 ms.
 - Kursinhalte und Korpus je Welt als eigene Datei, nachgeladen und vom Service Worker gecacht.
 
@@ -1011,18 +1018,18 @@ Der Fachkern wird fast vollständig per Unit- und Property-Tests abgesichert; Co
 
 ## 14. Umsetzungsphasen
 
-Die Umsetzung läuft in fünf Ausbaustufen. Jede ist für sich nutzbar; Prüfpunkte stehen dort, wo das Risiko liegt. Im Dezember 2026 wurden die Spielmodi vorgezogen, Gerätewechsel-Test und Textimport kommen später.
+Die Umsetzung läuft in fünf Ausbaustufen. Jede ist für sich nutzbar; Prüfpunkte stehen dort, wo das Risiko liegt. Im Dezember 2026 wurden die Spielmodi vorgezogen; Phase 4 (eigene Textquellen und Sicherung) folgte gleich danach. Der Prüfpunkt Gerätewechsel und Safari steht noch aus.
 
 ```mermaid
 flowchart TB
   P1["Phase 1: Spielbarer Kern (MVP), fertig - Welten 1 und 2, Tipp-Engine, Profile, Zaubercode"]
   G1{{"Gate: Praxistest mit Kindern, Schwellen kalibriert (bestanden)"}}
   P2["Phase 2: Kompletter Kurs, adaptives Training, Design, fertig - Welten 3 bis 6, Tasten- und Paarstatistik, Fit-Training, Selektor, eigene Texte, PWA, drei Welten"]
-  P3["Phase 3: Spielmodi (vorgezogen) - Ballwechsel, Tier-Kapelle, Wettlauf, Tempo je Spiel und Profil"]
-  G2{{"Gate: Fortschritt übersteht Gerätewechsel, Safari-Test auf dem Mac (später)"}}
-  P4["Phase 4: Eigene Textquellen (später) - PDF, EPUB, MediaWiki, Fortschrittskarte, JSON-Export"]
-  G3{{"Gate: Golden-File-Tests grün, Import blockiert nie die Oberfläche"}}
-  P5["Phase 5: Ausbau (optional) - Welt 7, weitere Layouts, Tablets, Backend bei Bedarf"]
+  P3["Phase 3: Spielmodi (vorgezogen), fertig - Ballwechsel, Tier-Kapelle, Wettlauf, Tempo je Spiel und Profil; Enter-Lektion"]
+  G2{{"Gate: Fortschritt übersteht Gerätewechsel, Safari-Test auf dem Mac (offen)"}}
+  P4["Phase 4: Eigene Textquellen und Sicherung, fertig - PDF, EPUB, MediaWiki, Fortschrittskarte mit QR-Code, JSON-Export und -Import"]
+  G3{{"Gate: Golden-File-Tests grün, Import blockiert nie die Oberfläche (bestanden)"}}
+  P5["Phase 5: Ausbau (optional) - Statistik im Code, Welt 7, weitere Layouts, Tablets, Backend bei Bedarf"]
   P1 --> G1 --> P2 --> P3 --> G2 --> P4 --> G3 --> P5
 ```
 
@@ -1040,7 +1047,10 @@ Phase 1 ist bewusst klein: Sie beweist Engine, Kursaufbau und Architektur, bevor
 | Enter und Spieltempo | umgesetzt: Enter-Lektion in Welt 3, Lektionen nach Rang, Spieltempo mit Start nach Lektionstempo, Schnellstart und wachsender Schrittweite | Branch enter-spieltempo |
 | Live-Betrieb | Cloudflare Pages mit Git-Anbindung, Produktion aus `main` | tipp-fit.pages.dev |
 | Prüfpunkt Gerätewechsel, Safari | später | - |
-| 4 und 5 | später | - |
+| 4 Eigene Textquellen und Sicherung | umgesetzt: PDF (pdf.js, erst bei Bedarf geladen), EPUB und Segmentierung im Import-Worker, Wiki-Links über die MediaWiki-API mit Allowlist in der CSP, TXT und Markdown, Fortschrittskarte mit QR-Code, JSON-Sicherung mit Merge (Elternbereich und Profilbildschirm) | Branch phase-4 |
+| Prüfpunkt Golden Files, Import ohne Ruckeln | bestanden (Dezember 2026): Beispiel-PDF und -EPUB ergeben exakt den erwarteten Text, Import läuft im Worker mit Zeitlimit | - |
+| 5 Ausbau | später; offen ist u.a., wie die Tastenstatistik in Code oder QR mitkommt | - |
+| Diktat- und Rechtschreibmodus | Idee, nicht eingeplant (Abschnitt 16) | - |
 
 ## 15. Risiken und offene Fragen
 
@@ -1074,3 +1084,76 @@ Die größten Risiken liegen bei Weblinks (CORS), beim Speicherverlust auf dem i
 
 - [WebKit-Blog: Full Third-Party Cookie Blocking and More](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/) (Sieben-Tage-Regel, Ausnahme für Home-Bildschirm-Apps)
 - [MediaWiki: API:Cross-site requests](https://www.mediawiki.org/wiki/API:Cross-site_requests) (anonyme CORS-Abrufe mit `origin=*`)
+
+## 16. Ausblick: Diktat- und Rechtschreibmodus
+
+Idee für die Zeit nach dem Kurs (Stand Dezember 2026, nicht eingeplant): Wer alle Tasten kann, trainiert Tempo und Präzision im Diktat. Die App liest Sätze vor, das Kind tippt sie ohne Vorlage, und die App trainiert gezielt die persönlichen Rechtschreibschwächen. Alles bleibt im Frontend; die Architektur aus Abschnitt 2 trägt das ohne Umbau des Kerns.
+
+**Ablauf einer Diktatrunde**
+
+1. Die App wählt einen Satz passend zu Altersstufe und Schwächen und spielt ihn vor.
+2. Das Kind tippt frei, ohne sichtbaren Zieltext. Korrigieren mit Rücktaste ist erlaubt, Wiederholen und langsameres Tempo jederzeit.
+3. Mit Enter endet der Satz. Erst dann vergleicht die App wortweise und zeigt die Korrektur mit einem kurzen Merksatz, z.B. "dass: lässt sich nicht durch 'dieses' oder 'welches' ersetzen".
+4. Das Ergebnis fließt in die Rechtschreibstatistik.
+
+Der Diktatmodus läuft getrennt vom Tempotraining und ohne Zeitdruck. Beides zusammen erzeugt mehr Fehler und verfälscht beide Statistiken.
+
+**Audio**
+
+| Variante | Weg | Vorteil | Nachteil |
+| --- | --- | --- | --- |
+| Vorproduziert (Standard) | Audiodateien je Satz beim Build per TTS erzeugt, statisch auf Cloudflare Pages | klingt auf allen Geräten gleich, offline über PWA-Cache | Build-Schritt, Speicherplatz; CSP braucht `media-src 'self'` |
+| Browser-Sprachausgabe (Fallback) | Web Speech API (`speechSynthesis`) | kostet nichts, auch für Sätze ohne Datei | Qualität deutscher Stimmen je Betriebssystem sehr unterschiedlich |
+
+Der TTS-Dienst läuft nur beim Build, nie im Browser. Es gehen keine Daten an Server.
+
+**Satzkorpus mit Rechtschreibkategorien**
+
+- Eigene Sätze, keine Schulbuchtexte (Rechte). Vorproduktion mit KI erlaubt, jeder Satz wird von Hand geprüft.
+- Jeder Satz trägt Altersstufe (Grundschule, Sek I), Kategorien und die Zielwörter, an denen geprüft wird.
+- Kategorien im ersten Wurf: `das/dass`, `s/ss/ß`, Groß- und Kleinschreibung, Dehnungs-h, `ie/i`, Doppelkonsonant, `seid/seit`, `wider/wieder`, `end-/ent-`. Kommasetzung später.
+- Bewertet wird nach aktueller Rechtschreibung. `daß` zählt als Fehler der Kategorie `das/dass`.
+- Ablage als statische JSON-Datei unter `content/`, wie der Kurs. Der eingebaute gemeinfreie Korpus aus Abschnitt 7 eignet sich nicht, weil ihm Kategorien und Audio fehlen.
+
+```ts
+interface DictationSentence {
+  id: string;                  // stabil, nie ändern
+  text: string;
+  level: 'primary' | 'secondary';
+  targets: Array<{ word: number; category: SpellingCategory; wrongForms: string[] }>;
+  audio?: string;              // Pfad zur Audiodatei
+}
+```
+
+**Fehlererkennung**
+
+Die Tipp-Engine aus Abschnitt 6 vergleicht Anschlag für Anschlag gegen einen sichtbaren Zieltext. Im Diktat gibt es den nicht. Deshalb eine eigene, reine Funktion im Kern:
+
+1. Eingabe und Zieltext wortweise ausrichten (Levenshtein auf Wortebene, dann Zeichenebene je Wortpaar).
+2. Jede Abweichung einordnen:
+   - Treffer in `wrongForms` eines Zielworts oder bekanntes Muster der Kategorie (`Strase` für `Straße`) → Rechtschreibfehler
+   - Muster aus `classifyError` (Nachbartaste, Vertauscher, Spiegel, gleicher Finger) → Tippfehler, fließt in die Tastenstatistik
+   - unklar → nur anzeigen, nicht werten
+3. Diese Trennung ist Pflicht. Ohne sie wird die Schwächenstatistik unbrauchbar.
+
+**Persönliche Schwächen**
+
+- Neue Statistik `SpellingStats` je Profil: Treffer und Fehler je Kategorie und je Zielwort, mit `updatedAt` und Merge-Regeln wie in Abschnitt 9.
+- Neuer Port `SpellingStatsRepository`, Adapter in IndexedDB.
+- Auswahl gewichtet nach Schwäche: schwache Kategorien öfter, sichere seltener, aber nie ganz weg (Wiederholungsplan wie in Abschnitt 5).
+- Ohne Backend hängt die Statistik am Gerät. Zaubercode und JSON-Export bekommen später einen Abschnitt dafür.
+
+**Was der Code heute schon dafür beachtet**
+
+- Zieltext-Quelle bleibt austauschbar: Lektion, Fit-Training oder später Diktat liefern Text an dieselbe Oberfläche.
+- Eingabevergleich und Statistik bleiben eigene Module im Kern, nicht in der Engine oder UI.
+- Statistik wird nach Merkmalen geführt (heute Tasten und Paare), damit Rechtschreibkategorien als weitere Merkmale dazukommen.
+
+**Risiken**
+
+| Risiko | Auswirkung | Gegenmaßnahme |
+| --- | --- | --- |
+| Tipp- und Rechtschreibfehler nicht sauber trennbar | falsche Schwächen, falsches Training | Zielwörter mit `wrongForms`, unklare Fälle nicht werten |
+| Aufwand für Korpus und Prüfung | Modus startet mit zu wenigen Sätzen | klein beginnen (2 bis 3 Kategorien, je 50 Sätze), dann ausbauen |
+| Stimmenqualität der Browser-Sprachausgabe | schlecht verständliche Diktate | vorproduzierte Audiodateien als Standard |
+| Datenmenge der Audiodateien | langer Erstabruf, voller PWA-Cache | Opus mit niedriger Bitrate, Dateien erst beim Öffnen des Modus laden |

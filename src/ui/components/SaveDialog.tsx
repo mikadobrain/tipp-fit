@@ -43,6 +43,14 @@ export function SaveDialog({ app, profileName, onClose }: Props) {
           Löschen der Browserdaten zurück.
         </p>
         <div class="actions">
+          <button
+            onClick={() => {
+              onClose();
+              app.openCard();
+            }}
+          >
+            Karte drucken
+          </button>
           <button class="primary" onClick={onClose}>
             Fertig
           </button>

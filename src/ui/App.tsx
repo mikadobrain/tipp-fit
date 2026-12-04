@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { highlightOf, scrollLineOf, themeOf, type AppFacade, type KeyInput } from '../application';
 import { useStore } from './binding';
+import { CardScreen } from './screens/CardScreen';
 import { GameResultScreen, GameScreen, GamesScreen } from './screens/GameScreens';
 import { LessonScreen } from './screens/LessonScreen';
 import { MapScreen } from './screens/MapScreen';
@@ -59,6 +60,7 @@ export function App({ app, keyInput }: Props) {
       {state.screen === 'stats' && state.stats && <StatsScreen app={app} stats={state.stats} />}
       {state.screen === 'texts' && <TextsScreen app={app} state={state} />}
       {state.screen === 'games' && <GamesScreen app={app} state={state} />}
+      {state.screen === 'card' && <CardScreen app={app} />}
       {state.screen === 'game' && state.game && (
         <GameScreen
           app={app}
@@ -71,7 +73,7 @@ export function App({ app, keyInput }: Props) {
       {state.screen === 'game-result' && state.gameResult && (
         <GameResultScreen app={app} result={state.gameResult} />
       )}
-      <footer class="site-footer">
+      <footer class="site-footer no-print">
         <a href="/impressum.html">Impressum</a>
         <a href="/datenschutz.html">Datenschutz</a>
       </footer>

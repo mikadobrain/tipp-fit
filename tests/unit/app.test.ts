@@ -312,7 +312,6 @@ describe('Anwendung', () => {
     const result = await app.importText(
       'Mein Buch',
       'Dass alle das Glas halfen, sah ja jeder. Das Salz fall lassen. Kalk und Gas.',
-      'paste',
     );
     expect(result.ok).toBe(true);
     expect(app.store.get().sources).toHaveLength(1);

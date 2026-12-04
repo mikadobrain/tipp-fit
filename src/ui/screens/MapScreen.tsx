@@ -50,7 +50,7 @@ export function MapScreen({ app, state }: Props) {
         </button>
         <button onClick={() => app.startWarmup()}>Aufwärmen</button>
         <button onClick={() => app.openStats()}>Statistik</button>
-        <button onClick={() => void app.openTexts()}>Eigene Texte</button>
+        <button onClick={() => void app.openTexts()}>Elternbereich</button>
       </nav>
 
       <MascotSay>

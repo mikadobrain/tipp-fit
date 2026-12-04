@@ -93,6 +93,15 @@ export default defineConfig({
         // Rechtsseiten sind eigene HTML-Seiten und dürfen nicht auf die App umgeleitet werden.
         navigateFallbackDenylist: [/^\/(impressum|datenschutz)/],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        // pdf.js ist groß und nur für den PDF-Import nötig: nicht vorab laden, beim ersten Mal cachen.
+        globIgnores: ['**/assets/pdf-*.js', '**/assets/pdf.worker*'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/pdf[-.][^/]*\.m?js$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'pdfjs', expiration: { maxEntries: 8 } },
+          },
+        ],
       },
     }),
     thirdPartyLicenses(),
@@ -107,6 +116,9 @@ export default defineConfig({
     port: 4173,
     strictPort: true,
     headers: headersFromCloudflareFile(),
+  },
+  worker: {
+    format: 'es',
   },
   build: {
     target: 'es2022',
