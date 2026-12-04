@@ -50,6 +50,7 @@ import {
   PROFILE_SCHEMA,
   PROGRESS_SCHEMA,
   THEMES,
+  themeOf,
   type Id,
   type LessonResult,
   type Profile,
@@ -73,12 +74,11 @@ import {
   buildCharIndex,
   rerateSegment,
   segmentSentenceList,
-  segmentText,
   segmentWordList,
   type TextSegment,
 } from '../domain/text/segments';
 import { withReturns } from '../domain/text/lines';
-import { sourceAppliesTo, TEXT_SOURCE_SCHEMA, type TextSource } from '../domain/text/sources';
+import { sourceAppliesTo, type TextSource } from '../domain/text/sources';
 import {
   buildFreePlan,
   buildTrainingPlan,
@@ -93,20 +93,26 @@ import {
 import type {
   Clock,
   Entropy,
+  ImportFile,
   KeyStatsRepository,
   ProfileRepository,
   ProgressRepository,
+  QrEncoder,
   StoragePersistence,
+  TextExtractor,
   TextLibraryRepository,
+  TextSegmenter,
+  UrlFetcher,
 } from '../ports';
+import type { ImportFormat } from '../domain/text/document';
+import { createBackups, type BackupFile, type BackupImportResult } from './backup';
+import { createLibrary, type TextImportResult } from './library';
 import { createStore, type Store } from './store';
 
 /** Erwachsene bekommen ein höheres Zieltempo (Konzept, Abschnitt 4). */
 const ADULT_SPEED_FACTOR = 1.5;
 /** Standardanteil eigener Texte (entschieden, Konzept Abschnitt 7). */
 export const DEFAULT_OWN_SHARE = 0.7;
-/** Obergrenze für eingefügte oder hochgeladene Texte (Zeichen). */
-export const MAX_TEXT_CHARS = 2_000_000;
 
 export interface AppDeps {
   course: Course;
@@ -123,6 +129,14 @@ export interface AppDeps {
   deviceId: string;
   /** Zaubercode aus dem Link (`#p=...`), falls vorhanden. */
   initialCode: string | null;
+  /** Format-Adapter für den Datei-Import; fehlt einer, ist das Format nicht verfügbar. */
+  extractors?: Partial<Record<ImportFormat, TextExtractor>>;
+  /** Weblinks (MediaWiki); fehlt er, gibt es keinen Import per Link. */
+  fetcher?: UrlFetcher;
+  /** Segmentierung außerhalb des Haupt-Threads; ohne läuft sie direkt. */
+  segmenter?: TextSegmenter;
+  /** QR-Code für die Fortschrittskarte. */
+  qr?: QrEncoder;
 }
 
 export type Screen =
@@ -137,7 +151,8 @@ export type Screen =
   | 'texts'
   | 'games'
   | 'game'
-  | 'game-result';
+  | 'game-result'
+  | 'card';
 
 export type SessionMode = 'lesson' | 'training' | 'warmup' | 'free';
 
@@ -242,9 +257,21 @@ export interface AppState {
 export type ImportTarget =
   { newProfile: { name: string; avatar: string; theme?: ThemeId } } | { profileId: Id };
 export type ImportResult = { ok: true } | { ok: false; error: DecodeError };
-export type TextImportResult =
-  | { ok: true; words: number; sentences: number }
-  | { ok: false; error: 'empty' | 'tooLarge' | 'nothingUsable' };
+export type { TextImportResult } from './library';
+export type { BackupFile, BackupImportResult } from './backup';
+
+/** Druckbare Fortschrittskarte (Konzept, Abschnitt 9). */
+export interface ProgressCardView {
+  name: string;
+  avatar: string;
+  theme: ThemeId;
+  /** Zaubercode ohne Bindestriche. */
+  code: string;
+  worlds: { name: string; stars: number; maxStars: number; done: number; lessons: number }[];
+  stars: number;
+  maxStars: number;
+  createdAt: number;
+}
 
 export interface AppFacade {
   readonly store: Store<AppState>;
@@ -281,7 +308,21 @@ export interface AppFacade {
   gameTick(t: number): void;
   abortGame(): void;
   openTexts(): Promise<void>;
-  importText(title: string, text: string, kind: TextSource['kind']): Promise<TextImportResult>;
+  importText(title: string, text: string): Promise<TextImportResult>;
+  /** Datei-Import: TXT, Markdown, PDF, EPUB (Konzept, Abschnitt 7). */
+  importFile(file: ImportFile): Promise<TextImportResult>;
+  /** Ob ein Weblink unterstützt wird, ohne ihn abzurufen. */
+  supportsUrl(url: string): boolean;
+  importUrl(url: string): Promise<TextImportResult>;
+  cancelImport(): void;
+  /** JSON-Export aller Profile; mit `withTexts` auch die eigenen Texte. */
+  exportBackup(withTexts: boolean): Promise<BackupFile>;
+  importBackup(json: string): Promise<BackupImportResult>;
+  /** Daten für die druckbare Fortschrittskarte des aktiven Profils. */
+  progressCard(): ProgressCardView | null;
+  openCard(): void;
+  /** QR-Code als Modulmatrix; null, wenn kein QR-Adapter verdrahtet ist. */
+  qrMatrix(text: string): Promise<boolean[][] | null>;
   toggleSource(id: Id): Promise<void>;
   removeSource(id: Id): Promise<void>;
   progressCode(): string | null;
@@ -665,6 +706,18 @@ export function createApp(deps: AppDeps): AppFacade {
     );
   }
 
+  const library = createLibrary({
+    deps,
+    meta,
+    activeProfile: () => store.get().profile,
+    async afterSave() {
+      const { profile } = store.get();
+      if (profile) await loadOwnSegments(profile.id);
+      requestPersistence();
+    },
+  });
+  const backups = createBackups(deps, now);
+
   const facade: AppFacade = {
     store,
     course,
@@ -976,27 +1029,61 @@ export function createApp(deps: AppDeps): AppFacade {
       store.update((s) => ({ ...s, screen: 'texts' }));
     },
 
-    async importText(title, text, kind) {
-      const { profile } = store.get();
-      if (!profile || text.trim().length === 0) return { ok: false, error: 'empty' };
-      if (text.length > MAX_TEXT_CHARS) return { ok: false, error: 'tooLarge' };
-      const source: TextSource = {
-        ...meta(TEXT_SOURCE_SCHEMA),
-        title: title.trim() || 'Eigener Text',
-        kind,
-        profileIds: [profile.id],
-        enabled: true,
-        wordCount: 0,
-        sentenceCount: 0,
-      };
-      const parts = segmentText(text, course, layout, { sourceId: source.id, source: 'own' });
-      if (parts.length === 0) return { ok: false, error: 'nothingUsable' };
-      const words = parts.filter((p) => p.kind === 'word').length;
-      const sentences = parts.length - words;
-      await deps.texts.saveSource({ ...source, wordCount: words, sentenceCount: sentences }, parts);
-      await loadOwnSegments(profile.id);
+    importText: (title, text) => library.importText(title, text),
+    importFile: (file) => library.importFile(file),
+    supportsUrl: (url) => library.supportsUrl(url),
+    importUrl: (url) => library.importUrl(url),
+    cancelImport: () => library.cancelImport(),
+
+    exportBackup(withTexts) {
+      return backups.exportBackup(withTexts, store.get().profile?.name ?? null);
+    },
+
+    async importBackup(json) {
+      const result = await backups.importBackup(json);
+      if (!result.ok) return result;
+      const profiles = await refreshProfiles();
+      const active = store.get().profile;
+      const fresh = active ? profiles.find((p) => p.id === active.id) : undefined;
+      if (fresh) await activate(fresh);
+      else if (active) store.update((s) => ({ ...s, profile: null, progress: null }));
       requestPersistence();
-      return { ok: true, words, sentences };
+      return result;
+    },
+
+    progressCard() {
+      const { profile, progress } = store.get();
+      if (!profile || !progress) return null;
+      const worlds = course.worlds.map((world) => ({
+        name: world.name,
+        stars: world.lessons.reduce((sum, l) => sum + starsOf(progress, l.index), 0),
+        maxStars: world.lessons.length * 3,
+        done: world.lessons.filter((l) => starsOf(progress, l.index) > 0).length,
+        lessons: world.lessons.length,
+      }));
+      return {
+        name: profile.name,
+        avatar: profile.avatar,
+        theme: themeOf(profile),
+        code: facade.progressCode() ?? '',
+        worlds,
+        stars: worlds.reduce((sum, w) => sum + w.stars, 0),
+        maxStars: worlds.reduce((sum, w) => sum + w.maxStars, 0),
+        createdAt: now(),
+      };
+    },
+
+    openCard() {
+      if (store.get().profile) store.update((s) => ({ ...s, screen: 'card' }));
+    },
+
+    async qrMatrix(text) {
+      if (!deps.qr) return null;
+      try {
+        return await deps.qr.encode(text);
+      } catch {
+        return null;
+      }
     },
 
     async toggleSource(id) {

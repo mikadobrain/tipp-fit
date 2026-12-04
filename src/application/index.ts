@@ -2,16 +2,20 @@
  * Öffentliche Schnittstelle der Anwendungsschicht.
  * Die UI importiert ausschließlich von hier (Schichtregel "ui-nur-application").
  */
-export { createApp, MAX_TEXT_CHARS } from './app';
+export { createApp } from './app';
+export { MAX_FILE_BYTES, MAX_TEXT_CHARS } from './library';
 export type {
   AppDeps,
   AppFacade,
   AppState,
+  BackupFile,
+  BackupImportResult,
   GameResultView,
   GameView,
   ImportResult,
   ImportTarget,
   LessonView,
+  ProgressCardView,
   ResultView,
   Screen,
   SessionMode,
