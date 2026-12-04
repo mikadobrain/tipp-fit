@@ -32,9 +32,18 @@ Design (Branch `design/themes-und-spiele`, eingebunden):
 
 Spielmodi (Phase 3, vorgezogen):
 
-- Ballwechsel und Tier-Kapelle: Zieltempo mit Zeitfenster, Tempo steigt nach einer Serie im Fenster und sinkt nach verpassten Zielen
+- Ballwechsel und Tier-Kapelle: Zieltempo mit Zeitfenster, Schnellstart bis zum ersten Patzer, dann Serien im Fenster; verpasste Ziele bremsen
 - Wettlauf: Wörter und Sätze gegen das Tempo-Tier, Windschatten als Fenster
-- frei ab der ersten geschafften Lektion, Tempo je Spiel und Profil im Fortschritt
+- frei ab der ersten geschafften Lektion, Tempo je Spiel und Profil im Fortschritt, Start nie weit unter dem Lektionstempo
+- Enter-Lektion in Welt 3; die Kursreihenfolge bestimmt der Rang, der Index bleibt für den Zaubercode
+
+Phase 4 (eigene Textquellen und Sicherung):
+
+- Elternbereich: PDF, EPUB, TXT und Markdown als Datei, Wiki-Links (Wikipedia, Wikisource, Wikibooks, Klexikon, MiniKlexikon) über die MediaWiki-API
+- EPUB und Segmentierung im Import-Worker, PDF über pdf.js (erst bei Bedarf geladen); Zeitlimit und Abbruch
+- JSON-Sicherung aller Profile mit Statistik, auf Wunsch mit Texten; Einlesen mit Merge auch auf dem Profilbildschirm
+- druckbare Fortschrittskarte mit Zaubercode und QR-Code
+- Golden Files für den Import in `tests/fixtures` (neu erzeugen mit `python3 scripts/make-fixtures.py`)
 
 Live: <https://tipp-fit.pages.dev> (Cloudflare Pages, baut jeden Push auf `main`).
 
@@ -72,18 +81,20 @@ src/
   domain/        reines TypeScript: Kurs, Tipp-Engine, Bewertung, Generatoren, Fortschritt, Zaubercode
   ports/         Interfaces für alles Externe (Repositories, Uhr, Zufall, Tastatur)
   application/   Use Cases und AppFacade; einzige Schnittstelle für die UI
-  adapters/      localStorage, IndexedDB, DOM-Tastatur, Browser-Zufall
+  adapters/      localStorage, IndexedDB, DOM-Tastatur, Browser-Zufall, PDF/EPUB/TXT, MediaWiki, QR, Import-Worker-Brücke
+  workers/       Import-Worker (EPUB entpacken, Texte segmentieren)
   ui/            Preact-Screens und -Komponenten
   bootstrap.ts   Composition Root: verdrahtet Adapter mit Use Cases
 content/         Kurs, Tastaturlayout, Wortliste, Sätze (versionierte JSON-Dateien)
 docs/            Konzept und Diagramme
-scripts/         Satzkorpus bauen, Konzept synchronisieren
-tests/           Unit-, Property- (fast-check) und Contract-Tests
+scripts/         Satzkorpus bauen, Konzept synchronisieren, Import-Beispiele erzeugen
+tests/           Unit-, Property- (fast-check), Contract- und Golden-File-Tests
 ```
 
 Regeln, die man beim Weiterbauen kennen sollte:
 
-- Der Lektions-`index` in `content/courses/de-kids.json` bestimmt die Position im Zaubercode. Nie ändern, neue Lektionen nur anhängen.
+- Der Lektions-`index` in `content/courses/de-kids.json` bestimmt die Position im Zaubercode. Nie ändern; neue Lektionen bekommen den nächsten freien Index, dürfen aber an jeder Stelle im Kurs stehen.
+- Neue Wiki-Hosts gehören in `src/adapters/fetch/mediawiki.ts` und in `connect-src` in `public/_headers`, sonst blockt die CSP.
 - Bibliotheken nur in `adapters/` (und das UI-Framework in `ui/`). Der Kern bleibt frei davon.
 - Neue Speicher-Adapter müssen die Contract-Tests in `tests/contract/` bestehen.
 

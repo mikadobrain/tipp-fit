@@ -5,13 +5,13 @@ flowchart LR
   end
   subgraph kern[Kern - reines TypeScript]
     APP[application - Use Cases, AppFacade, Store]
-    DOM[domain - Kurs, Tipp-Engine, Generatoren, Selektor, Bewertung, Statistik, Zaubercode]
-    PORTS[ports - Repositories, TextExtractor, UrlFetcher, RandomSource, Clock, SoundPlayer, QrRenderer]
+    DOM[domain - Kurs, Tipp-Engine, Generatoren, Selektor, Bewertung, Statistik, Zaubercode, Sicherung]
+    PORTS[ports - Repositories, TextExtractor, TextSegmenter, UrlFetcher, RandomSource, Clock, SoundPlayer, QrEncoder]
   end
   subgraph getrieben[Getriebene Adapter]
     ST[Speicher - localStorage, IndexedDB]
-    EX[Textextraktion - pdf.js, fflate, Readability]
-    NET[Netzwerk - MediaWikiFetcher, DirectFetcher]
+    EX[Textextraktion - pdf.js, fflate, Import-Worker]
+    NET[Netzwerk - MediaWikiFetcher]
     INF[Infrastruktur - Zufall, Web Audio, QR]
   end
   UI --> APP
