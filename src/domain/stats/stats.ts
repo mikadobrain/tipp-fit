@@ -144,7 +144,8 @@ export function updateStats(
     keys[expected] = k;
 
     const prev = target[s.index - 1];
-    if (s.index > 0 && prev !== undefined && prev !== ' ' && expected !== ' ') {
+    // Paare nur innerhalb eines Wortes: Leerzeichen und Enter trennen.
+    if (s.index > 0 && prev !== undefined && !/\s/.test(prev) && !/\s/.test(expected)) {
       const key = (prev + expected).toLowerCase();
       const p: PairStat = pairs[key]
         ? { ...pairs[key] }

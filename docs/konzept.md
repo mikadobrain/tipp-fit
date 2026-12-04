@@ -171,7 +171,7 @@ Pflichten beim Ausliefern: Copyright- und Lizenzhinweise beibehalten (MIT, ISC),
 
 ## 4. Didaktisches Kurskonzept
 
-Der Kurs führt in 7 Welten mit 31 Lektionen von der Grundreihe über Ober- und Unterreihe, Großschreibung und Satzzeichen bis zu Ziffern und Sonderzeichen. Die Reihenfolge verbindet Fingernähe mit deutscher Buchstabenhäufigkeit, damit Kinder möglichst früh echte Wörter und Sätze tippen.
+Der Kurs führt in 7 Welten mit 32 Lektionen von der Grundreihe über Ober- und Unterreihe, Großschreibung und Satzzeichen bis zu Ziffern und Sonderzeichen. Die Reihenfolge verbindet Fingernähe mit deutscher Buchstabenhäufigkeit, damit Kinder möglichst früh echte Wörter und Sätze tippen.
 
 **Prinzipien**
 
@@ -200,6 +200,7 @@ Der Kurs führt in 7 Welten mit 31 Lektionen von der Grundreihe über Ober- und 
 |  | 12 | Boss |  | gemischte Wörter |
 | 3 Riesenstadt (Groß) | 13 | Umschalttaste, `.` | kleine Finger (Gegenhand-Regel), rechter Ringfinger unten | Der Hund ist rund. |
 |  | 14 | `,` `-` | rechter Mittelfinger und kleiner Finger unten | Ja, die Tante ist da. |
+|  | 29 | Enter | rechter kleiner Finger | Zeilen, Absatz nach dem Satz |
 |  | 15 | Boss |  | erste Sätze |
 | 4 Höhle (Unterreihe) | 16 | `c` `m` | linker Mittelfinger, rechter Zeigefinger unten | ich, nicht, Schule |
 |  | 17 | `b` `v` | linker Zeigefinger unten | Baum, Vogel, viel |
@@ -214,11 +215,17 @@ Der Kurs führt in 7 Welten mit 31 Lektionen von der Grundreihe über Ober- und 
 |  | 26 | `6` bis `0` | rechte Hand Zahlenreihe | 1990, 75 Seiten |
 |  | 27 | `!` `"` `§` `$` `%` `&` `/` `(` `)` `=` | Umschalttaste plus Ziffer | Toll! 50 % |
 |  | 28 | Boss |  | Texte mit Zahlen |
-| 7 Geheimlabor (optional) | 29 | `@` `€` | AltGr (Windows) bzw. Wahltaste (Mac) | info@beispiel.de |
-|  | 30 | `+` `*` `#` `'` `<` `>` `\|` `~` | rechter kleiner Finger, Kombinationen | 3 + 4 = 7 |
-|  | 31 | Boss |  | Mischtexte |
+| 7 Geheimlabor (optional) | 30 | `@` `€` | AltGr (Windows) bzw. Wahltaste (Mac) | info@beispiel.de |
+|  | 31 | `+` `*` `#` `'` `<` `>` `\|` `~` | rechter kleiner Finger, Kombinationen | 3 + 4 = 7 |
+|  | 32 | Boss |  | Mischtexte |
 
 Welt 7 richtet sich vor allem an Erwachsene. Weil Sonderzeichen auf Mac und Windows unterschiedlich liegen, gibt es dafür zwei Layout-Dateien.
+
+**Enter** (Nr. 29, Dezember 2026) steht in Welt 3 vor der Prüfung, trägt aber den nächsten freien Index. Die Generatoren setzen Enter nur an Wort- oder Satzgrenzen, nie in ein Wort und nie neben ein Leerzeichen (`placeReturns`):
+
+- In der Enter-Lektion: Kennenlernen und Fingerübung an jeder Lücke, Misch- und Wortübung an etwa jeder zweiten (mindestens 6), Sätze und Prüfung nach jedem Satzende (mindestens 2, notfalls nach einem Komma).
+- Danach: in Sätzen und Prüfungen nach etwa jedem dritten Satzende, auch im Fit-Training.
+- Spiele bleiben ohne Enter. Die Statistik zählt Enter als Taste, bildet aber keine Buchstabenpaare darüber hinweg.
 
 **Ablauf einer Lektion**
 
@@ -245,7 +252,7 @@ Phasen 4 bis 6 laufen nur, wenn für die Lektion genug Material existiert (im MV
 - Wiederholen geht jederzeit; gespeichert wird immer das beste Ergebnis.
 - Erwachsene können per Einstufungstest Welten überspringen.
 
-**Kurs als Daten:** Der Kurs ist eine versionierte JSON-Datei, kein Code. Der feste `index` jeder Lektion bestimmt ihre Position im Zaubercode und darf sich nie ändern; neue Lektionen werden nur angehängt.
+**Kurs als Daten:** Der Kurs ist eine versionierte JSON-Datei, kein Code. Der feste `index` jeder Lektion bestimmt ihre Position im Zaubercode und darf sich nie ändern; neue Lektionen bekommen den nächsten freien Index (Nr. in der Tabelle = Index + 1). Wo eine Lektion im Kurs steht, ist davon getrennt: Was davor gelernt wurde, ergibt der Rang, also die Position in der Kursreihenfolge (`lessonRank`). Erlaubte Tasten, Großschreibung, Wortlänge, Schwierigkeit und `minLesson` richten sich nach dem Rang. Eine Lektion mit Stern bleibt offen, auch wenn davor später eine neue eingeschoben wird; die Karte schlägt dann die neue vor.
 
 ```json
 {
@@ -407,13 +414,13 @@ Drei Spiele trainieren ein Zieltempo mit sichtbarem Zeitfenster. Sie sind ab der
 
 | Spiel | trainiert | Ablauf | Tempo-Regel |
 | --- | --- | --- | --- |
-| Ballwechsel | einzelne Zeichen, Reaktion | 30 Bälle je Runde; die richtige Taste in der Schlagzone schlägt den Ball zurück | 10 Treffer im Fenster in Folge: +5 Anschläge pro Minute; 3 verpasste in Folge: -5 |
-| Tier-Kapelle | gleichmäßiger Rhythmus | 32 Noten je Runde, jede fällt in der Spur ihres Fingers zur Taktlinie | 16 Noten im Fenster in Folge: +5; 3 verpasste in Folge: -5 |
-| Wettlauf | Ausdauer im Fließtext | Wörter oder Sätze wie im freien Training; das Tempo-Tier läuft ab dem ersten Anschlag im Zieltempo | mindestens 75 % im Windschatten oder davor und 90 % Genauigkeit: nächster Lauf +10; unter 35 %: -10 |
+| Ballwechsel | einzelne Zeichen, Reaktion | 30 Bälle je Runde; die richtige Taste in der Schlagzone schlägt den Ball zurück | Schnellstart: je 3 Treffer im Fenster ein Schritt, bis zum ersten Patzer und höchstens 4 Schritte; danach je 6 in Folge. 3 verpasste in Folge: ein Schritt zurück |
+| Tier-Kapelle | gleichmäßiger Rhythmus | 32 Noten je Runde, jede fällt in der Spur ihres Fingers zur Taktlinie | Schnellstart: je 4 Noten im Fenster ein Schritt, höchstens 4 Schritte; danach je 8 in Folge. 3 verpasste in Folge: ein Schritt zurück |
+| Wettlauf | Ausdauer im Fließtext | Wörter oder Sätze wie im freien Training; das Tempo-Tier läuft ab dem ersten Anschlag im Zieltempo | mindestens 75 % im Windschatten oder davor und 90 % Genauigkeit: nächster Lauf einen Schritt schneller, wer klar schneller tippt, gleich mit 90 % seines Tempos; unter 35 %: ein Schritt langsamer |
 
 - Zeitfenster der Takt-Spiele: Abstand zweier Ziele = 60000 / Tempo ms. Perfekt bis ±12 % davon, gut bis ±35 %, bis ±50 % zählt der Anschlag als früh oder spät, danach ist das Ziel verpasst. Falsche Tasten zählen als Fehler, das Ziel bleibt offen.
 - Jedes Ziel fliegt vier Abstände lang ins Bild. So ist die Zone bei jedem Tempo gleich breit; ein neues Tempo gilt ab dem nächsten Ziel, das auftaucht.
-- Tempo 20 bis 240 Anschläge pro Minute, Start bei 25. Die Tempo-Tiere aus Abschnitt 11 benennen die Stufe, die Anzeige nennt die Treffer bis zum nächsten Tier.
+- Tempo 20 bis 240 Anschläge pro Minute. Start bei 25, aber nie unter 60 % des Lektionstempos (Median der Bestwerte der fünf zuletzt gespielten Lektionen mit Stern). Ein Schritt ist etwa 10 % des Tempos, auf 5 gerundet, mindestens 5 (Wettlauf 10): Schnecke +5, Hase +10, Gepard +20. Hat eine Runde mindestens 85 % der Ziele im Fenster, startet die nächste einen Schritt schneller. Die Tempo-Tiere aus Abschnitt 11 benennen die Stufe, die Anzeige nennt die Treffer bis zum nächsten Tier.
 - Windschatten beim Wettlauf: ±7 % der Strecke um das Tempo-Tier.
 - Domain-Modul `games` mit reinen Zuständen ohne Uhr: Zeiten kommen von außen in der Zeitbasis der Anschläge (`performance.now()`), die UI ruft je Bild `gameTick` auf. Damit sind alle Spiele deterministisch testbar.
 - Gespeichert je Profil und Spiel: Starttempo der nächsten Runde, Bestwert, Anzahl Runden (`Progress.games`), zusammengeführt mit dem Maximum wie bei Lektionen. Der Zaubercode trägt die Spielstände nicht.
@@ -519,7 +526,7 @@ Eigene Texte (Buch, PDF, Webseite, eingefügter Text) laufen durch eine lokale P
 6. Speicherung der Segmente plus Quell-Metadaten in IndexedDB.
 7. Auswahl zur Übungszeit über den Index `minLesson`.
 
-**Kernidee `minLesson`:** Weil der Kurs kumulativ ist, gibt es für jedes Segment genau eine früheste Lektion, ab der alle seine Zeichen bekannt sind. Dieser Wert wird beim Import berechnet und indiziert. Die Abfrage "alle Sätze für Lektion 17" ist dann eine einfache Bereichsabfrage `minLesson <= 17`, ohne Textanalyse zur Laufzeit. Ein zweiter Wert `minLessonLower` gilt für die kleingeschriebene Variante (siehe unten). Bei neuer Kursversion werden beide Werte neu berechnet.
+**Kernidee `minLesson`:** Weil der Kurs kumulativ ist, gibt es für jedes Segment genau eine früheste Lektion, ab der alle seine Zeichen bekannt sind. Dieser Wert wird beim Import berechnet und indiziert. Die Abfrage "alle Sätze für Lektion 17" ist dann eine einfache Bereichsabfrage `minLesson <= 17`, ohne Textanalyse zur Laufzeit. Ein zweiter Wert `minLessonLower` gilt für die kleingeschriebene Variante (siehe unten). Beide Werte sind Ränge in der Kursreihenfolge, nicht Lektionsindizes (Abschnitt 4). Gespeicherte Segmente eigener Texte werden beim Laden neu bewertet, damit eine geänderte Kursreihenfolge sofort gilt.
 
 **Normalisierung**
 
@@ -751,7 +758,7 @@ Der Zaubercode packt den Kernfortschritt in 16 Zeichen, die ein Kind abschreiben
 | --- | --- | --- |
 | Formatversion | 4 | Codeformat (0 bis 15) |
 | Kursversion | 4 | Kursstand, für das Mapping der Lektionen |
-| Sterne | 64 | 32 Lektionsplätze à 2 Bit (0 bis 3 Sterne), Position = Lektionsindex; 31 belegt, 1 Reserve |
+| Sterne | 64 | 32 Lektionsplätze à 2 Bit (0 bis 3 Sterne), Position = Lektionsindex; 29 belegt (Welten 1 bis 6 und Enter), mit Welt 7 alle 32 |
 | Prüfsumme | 8 | CRC-8 über alle vorigen Bits |
 | Summe | 80 | 16 Zeichen Base32 |
 
@@ -877,7 +884,7 @@ Die Oberfläche zeigt eine Aufgabe pro Bildschirm, große Schrift und eine Tasta
 - Die Wahl der Welt ist der erste Schritt beim Anlegen des Profils, die ganze Seite zeigt sie sofort als Vorschau; auf der Karte lässt er sich über "Begleiter" wechseln. Gespeichert in `Profile.settings.theme`.
 - Technisch: `<html data-theme="…">` folgt dem aktiven Profil. Theme-CSS und Grafiken liegen unter `src/ui/theme` und `src/ui/assets`; Komponenten bleiben unverändert und greifen über ihre Klassen.
 - Tippzeile: Der Schalter "Markierung" im Kopf der Übung blendet die Hervorhebung des aktuellen Buchstabens aus. Dann ist nur das Getippte grau, der Rest in Textfarbe, ohne Rahmen oder Unterstreichung; bei einem Fehler wackelt der Buchstabe und wird rot. Gilt je Profil, auch im Wettlauf. Gespeichert in `Profile.settings.highlightCurrent`, fehlt = an.
-- Mitlaufen: Der Schalter "Mitlaufen" im Kopf der Übung schaltet zwischen mitlaufender und fester Tippzeile. Fest heißt: Der Text wird an Wortgrenzen umbrochen, höchstens 30 Zeichen je Zeile (`LINE_WIDTH`, `src/domain/text/lines.ts`). Getippt wird von links nach rechts; nach dem letzten Zeichen springt die Zeile zur nächsten. Ist Enter Teil des Vokabulars (`\n` in den `newKeys` bis zur aktuellen Lektion), steht am Zeilenende Enter statt Leerzeichen; der Text der Engine wird dazu beim Start jeder Übung umgeschrieben, ein Umschalten wirkt also ab der nächsten Übung. Die Enter-Taste im Layout erzeugt dazu `\n` (rechter kleiner Finger). Offen: Noch keine Lektion führt Enter ein; die Generatoren würden Enter heute wie einen Buchstaben mitten in Wörter setzen und müssen vor einer Enter-Lektion angepasst werden. Gilt je Profil, auch im Wettlauf (dort ohne Enter). Gespeichert in `Profile.settings.scrollLine`, fehlt = an.
+- Mitlaufen: Der Schalter "Mitlaufen" im Kopf der Übung schaltet zwischen mitlaufender und fester Tippzeile. Fest heißt: Der Text wird an Wortgrenzen umbrochen, höchstens 30 Zeichen je Zeile (`LINE_WIDTH`, `src/domain/text/lines.ts`). Getippt wird von links nach rechts; nach dem letzten Zeichen springt die Zeile zur nächsten. Ist Enter Teil des Vokabulars (`\n` in den `newKeys` bis zur aktuellen Lektion), steht am Zeilenende Enter statt Leerzeichen; der Text der Engine wird dazu beim Start jeder Übung umgeschrieben, ein Umschalten wirkt also ab der nächsten Übung. Die Enter-Taste im Layout erzeugt dazu `\n` (rechter kleiner Finger). Seit der Enter-Lektion (Abschnitt 4) setzen auch die Generatoren Enter, nur an Wort- und Satzgrenzen. Gilt je Profil, auch im Wettlauf (dort ohne Enter). Gespeichert in `Profile.settings.scrollLine`, fehlt = an.
 - Begleiter in drei Stimmungen: normal, jubelt (Erfolg), hoppla (null Sterne, aufmunternd). Tempo-Tiere erscheinen als Abzeichen.
 - Übungstext und Tasten bleiben in Atkinson Hyperlegible; Fingerfarben behalten in jedem Aussehen ihre Farbfamilie. `design/tools/check-contrast.mjs` prüft alle Aussehen (Text mindestens 7:1).
 - Spielmodi Ballwechsel, Tier-Kapelle und Wettlauf nutzen das Design (`src/ui/theme/games`), Regeln in Abschnitt 5 (Spielmodi).
@@ -1030,6 +1037,7 @@ Phase 1 ist bewusst klein: Sie beweist Engine, Kursaufbau und Architektur, bevor
 | 2 Kurs und adaptives Training | umgesetzt: Welten 3 bis 6, Tasten- und Paarstatistik mit Fehlerarten (IndexedDB), didaktischer Selektor, Fit-Training, Aufwärmen, Wiederholungsplan, Statistik-Seite, eigene Texte (Einfügen, TXT), Offline-Betrieb (PWA), Lizenzdatei im Build | `main` |
 | 2 Design | eingebunden: drei Welten mit Begleiter, Wahl als erster Schritt beim Anlegen, Stimmungen, Tempo-Abzeichen | `main`, Quelle Branch `design/themes-und-spiele` |
 | 3 Spielmodi | umgesetzt: Ballwechsel, Tier-Kapelle, Wettlauf mit Tempo je Spiel und Profil | `main` |
+| Enter und Spieltempo | umgesetzt: Enter-Lektion in Welt 3, Lektionen nach Rang, Spieltempo mit Start nach Lektionstempo, Schnellstart und wachsender Schrittweite | Branch enter-spieltempo |
 | Live-Betrieb | Cloudflare Pages mit Git-Anbindung, Produktion aus `main` | tipp-fit.pages.dev |
 | Prüfpunkt Gerätewechsel, Safari | später | - |
 | 4 und 5 | später | - |

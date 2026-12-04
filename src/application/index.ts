@@ -49,12 +49,12 @@ export {
 } from '../domain/progress/progress';
 export type { GameId, GameRecord } from '../domain/games/types';
 export { GAME_IDS } from '../domain/games/types';
-export { gameRecordOf } from '../domain/games/records';
-export { GAME_RULES, nextAnimal, stepsToNextAnimal } from '../domain/games/tempo';
+export { gameRecordOf, gameStartTempo } from '../domain/games/records';
+export { GAME_RULES, nextAnimal, stepTempo } from '../domain/games/tempo';
 export {
   applauseOf,
   GOOD_WINDOW,
-  hitsToNextStep,
+  hitsToNextAnimal,
   isInWindow,
   travelOf,
   WINDOW_SHARE,

@@ -40,12 +40,15 @@ export function starsOf(progress: Progress, lessonIndex: number): Stars {
   return progress.lessons[lessonIndex]?.stars ?? 0;
 }
 
-/** Erste Lektion ist immer offen, jede weitere ab 1 Stern in der vorigen. */
+/**
+ * Erste Lektion ist immer offen, jede weitere ab 1 Stern in der vorigen. Eine Lektion mit Stern
+ * bleibt offen, auch wenn davor später eine neue eingeschoben wird (z.B. Enter in Welt 3).
+ */
 export function isUnlocked(course: Course, progress: Progress, lessonIndex: number): boolean {
   const order = allLessons(course).map((ref) => ref.lesson.index);
   const pos = order.indexOf(lessonIndex);
   if (pos <= 0) return pos === 0;
-  return starsOf(progress, order[pos - 1] as number) >= 1;
+  return starsOf(progress, lessonIndex) >= 1 || starsOf(progress, order[pos - 1] as number) >= 1;
 }
 
 /** Nächste spielbare Lektion ohne Stern, sonst die letzte offene. */

@@ -9,7 +9,7 @@ const ERROR_KIND_LABELS: Record<ErrorKind, string> = {
 };
 
 const pct = (v: number) => `${Math.round(v * 100)} %`;
-const label = (key: string) => (key === ' ' ? 'Leertaste' : key);
+const label = (key: string) => (key === ' ' ? 'Leertaste' : key === '\n' ? 'Enter' : key);
 
 /** Statistik-Seite: technische Fassung; die Fehler-Farbkarte kommt mit dem Design. */
 export function StatsScreen({ app, stats }: { app: AppFacade; stats: StatsView }) {

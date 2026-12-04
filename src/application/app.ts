@@ -1,5 +1,5 @@
 import { allLessons, allowedKeys, findLesson } from '../domain/course/course';
-import { SHIFT_KEY, type Course } from '../domain/course/types';
+import { ENTER, SHIFT_KEY, type Course } from '../domain/course/types';
 import {
   decodeProgressCode,
   encodeProgressCode,
@@ -20,6 +20,7 @@ import {
   beatPress,
   beatTick,
   createBeatGame,
+  nextRoundCpm,
   type BeatGame,
   type BeatGameId,
 } from '../domain/games/beat';
@@ -31,7 +32,7 @@ import {
   type RaceGame,
   type RaceSummary,
 } from '../domain/games/race';
-import { gameRecordOf, recordGame } from '../domain/games/records';
+import { gameRecordOf, gameStartTempo, recordGame } from '../domain/games/records';
 import { GAME_RULES } from '../domain/games/tempo';
 import type { GameId } from '../domain/games/types';
 import type { KeyboardLayout } from '../domain/layout/types';
@@ -69,6 +70,8 @@ import {
   type Weakness,
 } from '../domain/stats/stats';
 import {
+  buildCharIndex,
+  rerateSegment,
   segmentSentenceList,
   segmentText,
   segmentWordList,
@@ -358,7 +361,10 @@ export function createApp(deps: AppDeps): AppFacade {
   async function loadOwnSegments(profileId: Id): Promise<void> {
     const sources = (await deps.texts.listSources()).filter((s) => s.deletedAt === undefined);
     const active = sources.filter((s) => sourceAppliesTo(s, profileId)).map((s) => s.id);
-    ownSegments = active.length > 0 ? await deps.texts.segmentsOf(active) : [];
+    const stored = active.length > 0 ? await deps.texts.segmentsOf(active) : [];
+    // Gespeicherte Werte stammen aus dem Importzeitpunkt; der Kurs kann sich seitdem geändert haben.
+    const index = buildCharIndex(course);
+    ownSegments = stored.map((segment) => rerateSegment(segment, index, layout));
     store.update((s) => ({ ...s, sources }));
   }
 
@@ -540,7 +546,7 @@ export function createApp(deps: AppDeps): AppFacade {
       result = {
         id: view.id,
         startCpm: beat.startCpm,
-        nextCpm: beat.cpm,
+        nextCpm: nextRoundCpm(beat),
         reachedCpm: beat.maxCpm,
         best: Math.max(before.best, beat.maxCpm),
         newBest: beat.maxCpm > before.best,
@@ -654,7 +660,9 @@ export function createApp(deps: AppDeps): AppFacade {
   }
 
   function allowedForTraining(): Set<string> {
-    return new Set([...allowedKeys(course, trainingLessonIndex())].filter((k) => k !== SHIFT_KEY));
+    return new Set(
+      [...allowedKeys(course, trainingLessonIndex())].filter((k) => k !== SHIFT_KEY && k !== ENTER),
+    );
   }
 
   const facade: AppFacade = {
@@ -924,7 +932,7 @@ export function createApp(deps: AppDeps): AppFacade {
       const { profile, progress } = store.get();
       const lessonIndex = gameLessonIndex();
       if (!profile || !progress || lessonIndex === null) return;
-      const record = gameRecordOf(progress, id);
+      const cpm = gameStartTempo(progress, id);
       const rng = sfc32(deps.entropy.randomUint32());
       let view: GameView;
       if (id === 'race') {
@@ -933,17 +941,18 @@ export function createApp(deps: AppDeps): AppFacade {
           { course, lessonIndex, segments: segments(), stats, ownShare: ownShare() },
           rng,
         );
-        const text = plan[plan.length - 1]?.text ?? '';
+        // Der Wettlauf läuft ohne Enter (Konzept, Abschnitt 11).
+        const text = (plan[plan.length - 1]?.text ?? '').replaceAll('\n', ' ');
         if (text.length === 0) return;
-        view = { kind: 'race', id, lessonIndex, race: createRace(text, record.cpm) };
+        view = { kind: 'race', id, lessonIndex, race: createRace(text, cpm) };
       } else {
         const allowed = new Set(
-          [...allowedKeys(course, lessonIndex)].filter((k) => k !== SHIFT_KEY),
+          [...allowedKeys(course, lessonIndex)].filter((k) => k !== SHIFT_KEY && k !== ENTER),
         );
         const weights = keyWeights(allowed, [], course.newKeyWeight, weaknessMap(keyStats));
         const chars = gameChars(weights, GAME_RULES[id].roundLength, rng);
         if (chars.length === 0) return;
-        view = { kind: 'beat', id, lessonIndex, beat: createBeatGame(id, chars, record.cpm, t) };
+        view = { kind: 'beat', id, lessonIndex, beat: createBeatGame(id, chars, cpm, t) };
       }
       store.update((s) => ({ ...s, screen: 'game', game: view, gameResult: null }));
     },

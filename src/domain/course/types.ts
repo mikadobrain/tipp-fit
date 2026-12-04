@@ -5,6 +5,8 @@ export type Phase = LessonPhase | 'measure' | 'final' | 'warmup';
 
 /** Platzhalter in `newKeys` für die Umschalttaste (Großbuchstaben). */
 export const SHIFT_KEY = 'Shift';
+/** Die Enter-Taste; im Text ein Zeilenumbruch, gesetzt nur an Wort- oder Satzgrenzen. */
+export const ENTER = '\n';
 
 export const PHASE_LABELS: Record<Phase, string> = {
   intro: 'Kennenlernen',
@@ -65,7 +67,7 @@ export interface Course {
   minWords: number;
   /** Mindestzahl echter Sätze, sonst werden Sätze aus Wörtern gebaut. */
   minSentences: number;
-  /** Ab dieser Lektion ist die Umschalttaste bekannt; davor wird kleingeschrieben. */
+  /** Index der Lektion mit der Umschalttaste; ab ihrem Rang wird großgeschrieben. */
   shiftLessonIndex: number;
   /** Gewichte des didaktischen Selektors (Konzept, Abschnitt 5). */
   selector: SelectorWeights;

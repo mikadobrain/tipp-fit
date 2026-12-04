@@ -5,8 +5,10 @@ import {
   isUsableSentence,
   minLessonFor,
   pairsOf,
+  rerateSegment,
   segmentText,
 } from '../../src/domain/text/segments';
+import { lessonRank } from '../../src/domain/course/course';
 import { eligibleCandidates, occurrences, selectUnits } from '../../src/domain/selection/selector';
 import { sfc32 } from '../../src/domain/random/random';
 import { course, layout } from '../helpers';
@@ -34,8 +36,18 @@ describe('Segmente', () => {
     expect(minLessonFor(index, 'fj')).toBe(0);
     expect(minLessonFor(index, 'das')).toBe(3);
     expect(minLessonFor(index, 'Das')).toBe(course.shiftLessonIndex);
-    expect(minLessonFor(index, 'mit')).toBe(15);
+    // Werte sind Ränge in der Kursreihenfolge: Enter (Index 28) steht in Welt 3 vor der Prüfung.
+    expect(minLessonFor(index, 'mit')).toBe(lessonRank(course, 15));
+    expect(lessonRank(course, 15)).toBe(16);
     expect(minLessonFor(index, 'Preis: 5 €')).toBeGreaterThan(9000);
+  });
+
+  it('bewertet gespeicherte Segmente nach einer Kursänderung neu', () => {
+    const [word] = segmentText('Mit', course, layout, { sourceId: 'x', source: 'own' });
+    const stale = { ...word!, minLesson: 15, minLessonLower: 15 };
+    const fresh = rerateSegment(stale, index, layout);
+    expect(fresh.minLessonLower).toBe(16);
+    expect(rerateSegment(fresh, index, layout)).toBe(fresh);
   });
 
   it('erkennt Buchstabenpaare ohne Leerzeichen', () => {

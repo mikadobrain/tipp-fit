@@ -1,5 +1,5 @@
-import { allowedKeys, findLesson, shiftKnown } from '../course/course';
-import { SHIFT_KEY, type Course, type LessonPhase } from '../course/types';
+import { allLessons, allowedKeys, findLesson, lessonRank, shiftKnown } from '../course/course';
+import { ENTER, SHIFT_KEY, type Course, type LessonPhase } from '../course/types';
 import type { RandomSource } from '../random/random';
 import { eligibleCandidates } from '../selection/selector';
 import type { TextSegment } from '../text/segments';
@@ -22,13 +22,13 @@ export function keyWeights(
 
 /** Wortlänge je Lernstand: am Anfang kurze Wörter, nach der Umschalttaste auch lange. */
 export function wordLengthBand(course: Course, lessonIndex: number): { min: number; max: number } {
-  return lessonIndex < course.shiftLessonIndex ? { min: 2, max: 6 } : { min: 2, max: 12 };
+  return shiftKnown(course, lessonIndex) ? { min: 2, max: 12 } : { min: 2, max: 6 };
 }
 
-/** Gewünschte Schwierigkeit 0..1, wächst mit dem Kursfortschritt. */
+/** Gewünschte Schwierigkeit 0..1, wächst mit dem Kursfortschritt (Rang, nicht Index). */
 export function preferredDifficulty(course: Course, lessonIndex: number): number {
-  const max = Math.max(1, ...course.worlds.flatMap((w) => w.lessons.map((l) => l.index)));
-  return 0.15 + 0.6 * Math.min(1, lessonIndex / max);
+  const max = Math.max(1, allLessons(course).length - 1);
+  return 0.15 + 0.6 * Math.min(1, Math.max(0, lessonRank(course, lessonIndex)) / max);
 }
 
 export interface PlanOptions {
@@ -56,9 +56,12 @@ export function lessonContext(
 ): Omit<ExerciseContext, 'targetLength'> {
   const ref = findLesson(course, lessonIndex);
   const lessonKeys = newKeysOverride ?? ref?.lesson.newKeys ?? [];
-  const allowed = new Set([...allowedKeys(course, lessonIndex)].filter((k) => k !== SHIFT_KEY));
+  const known = allowedKeys(course, lessonIndex);
+  // Umschalt- und Enter-Taste sind keine Zeichen im Text-Pool; Enter setzt `placeReturns` ein.
+  const allowed = new Set([...known].filter((k) => k !== SHIFT_KEY && k !== ENTER));
   const shift = shiftKnown(course, lessonIndex);
-  const newKeys = lessonKeys.filter((k) => k !== ' ' && k !== SHIFT_KEY);
+  const newKeys = lessonKeys.filter((k) => k !== ' ' && k !== SHIFT_KEY && k !== ENTER);
+  const rank = lessonRank(course, lessonIndex);
   const weakness = options.weakness ?? new Map<string, number>();
 
   const targets = new Map<string, number>();
@@ -74,10 +77,12 @@ export function lessonContext(
     newKeys,
     newShift: lessonKeys.includes(SHIFT_KEY),
     shift,
+    newEnter: lessonKeys.includes(ENTER),
+    enter: known.has(ENTER),
     weights: keyWeights(allowed, newKeys, course.newKeyWeight, weakness),
     targets,
-    words: eligibleCandidates(segments, 'word', lessonIndex, shift, band),
-    sentences: shift ? eligibleCandidates(segments, 'sentence', lessonIndex, true, band) : [],
+    words: eligibleCandidates(segments, 'word', rank, shift, band),
+    sentences: shift ? eligibleCandidates(segments, 'sentence', rank, true, band) : [],
     selection: {
       weights: course.selector,
       preferredDifficulty: preferredDifficulty(course, lessonIndex),
