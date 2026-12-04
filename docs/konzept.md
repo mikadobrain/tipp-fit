@@ -1075,9 +1075,10 @@ Idee für die Zeit nach dem Kurs (Stand Dezember 2026, nicht eingeplant): Wer al
 **Ablauf einer Diktatrunde**
 
 1. Die App wählt einen Text (ein oder mehrere Sätze) passend zu Altersstufe und Schwächen und liest den ersten Satz vor.
-2. Das Kind tippt frei, ohne sichtbaren Zieltext. Korrigieren mit Rücktaste ist erlaubt, Wiederholen und langsameres Tempo jederzeit.
-3. Geprüft wird nach jedem abgeschlossenen Satz, also sobald ein Punkt getippt ist. Die App vergleicht diesen Satz wortweise und zeigt die Korrektur mit einem kurzen Merksatz, z.B. "dass: lässt sich nicht durch 'dieses' oder 'welches' ersetzen". Danach liest sie den nächsten Satz vor.
-4. Das Ergebnis jedes Satzes fließt in die Rechtschreibstatistik.
+2. Das Kind tippt frei, ohne sichtbaren Zieltext. Anders als in Lektionen blockiert ein Fehler nie: Jeder Anschlag wird angenommen, auch falsche, und es gibt während des Tippens keine Fehlermarkierung. Korrigieren mit Rücktaste ist erlaubt, Wiederholen und langsameres Tempo jederzeit.
+3. Geprüft wird nach jedem abgeschlossenen Satz. Abgeschlossen ist ein Satz, wenn ein Punkt getippt ist oder wenn an einer Wortgrenze (Leerzeichen, Enter) das letzte Wort des Zielsatzes erreicht ist, auch ohne Punkt. Die App prüft dazu an jeder Wortgrenze, ob sie dort einen Punkt erwartet hätte. Ein fehlender Punkt zählt als Fehler der Kategorie Satzende.
+4. Die App vergleicht den Satz wortweise und zeigt die Korrektur mit einem kurzen Merksatz, z.B. "dass: lässt sich nicht durch 'dieses' oder 'welches' ersetzen". Danach liest sie den nächsten Satz vor.
+5. Das Ergebnis jedes Satzes fließt in die Rechtschreibstatistik.
 
 Damit ein Punkt immer ein Satzende ist, enthalten Diktatsätze keine Abkürzungen mit Punkt (z.B., usw.) und keine Ordnungszahlen.
 
@@ -1091,7 +1092,7 @@ Die App erzeugt das Audio immer zur Laufzeit über die Sprachausgabe des Betrieb
 
 - Eigene Sätze, keine Schulbuchtexte (Rechte). Vorproduktion mit KI erlaubt, jeder Satz wird von Hand geprüft.
 - Jeder Satz trägt Altersstufe (Grundschule, Sek I), Kategorien und die Zielwörter, an denen geprüft wird.
-- Kategorien im ersten Wurf: `das/dass`, `s/ss/ß`, Groß- und Kleinschreibung, Dehnungs-h, `ie/i`, Doppelkonsonant, `seid/seit`, `wider/wieder`, `end-/ent-`. Kommasetzung später.
+- Kategorien im ersten Wurf: `das/dass`, `s/ss/ß`, Groß- und Kleinschreibung, Dehnungs-h, `ie/i`, Doppelkonsonant, `seid/seit`, `wider/wieder`, `end-/ent-`. Satzende (fehlender Punkt) wird automatisch mitgeprüft. Kommasetzung später.
 - Bewertet wird nach aktueller Rechtschreibung. `daß` zählt als Fehler der Kategorie `das/dass`.
 - Ablage als statische JSON-Datei unter `content/`, wie der Kurs. Der eingebaute gemeinfreie Korpus aus Abschnitt 7 eignet sich nicht, weil ihm Kategorien und Zielwörter fehlen.
 
@@ -1106,7 +1107,7 @@ interface DictationSentence {
 
 **Fehlererkennung**
 
-Die Tipp-Engine aus Abschnitt 6 vergleicht Anschlag für Anschlag gegen einen sichtbaren Zieltext. Im Diktat gibt es den nicht. Deshalb eine eigene, reine Funktion im Kern:
+Die Tipp-Engine aus Abschnitt 6 vergleicht Anschlag für Anschlag gegen einen sichtbaren Zieltext. Im Diktat gibt es den nicht. Der Diktatmodus nutzt die Engine deshalb nicht, auch nicht im Modus \`flow\`, sondern einen eigenen Eingabepuffer ohne Zieltext und eine eigene, reine Funktion im Kern:
 
 1. Eingabe und Zieltext wortweise ausrichten (Levenshtein auf Wortebene, dann Zeichenebene je Wortpaar).
 2. Jede Abweichung einordnen:
@@ -1133,6 +1134,6 @@ Die Tipp-Engine aus Abschnitt 6 vergleicht Anschlag für Anschlag gegen einen si
 | Risiko | Auswirkung | Gegenmaßnahme |
 | --- | --- | --- |
 | Tipp- und Rechtschreibfehler nicht sauber trennbar | falsche Schwächen, falsches Training | Zielwörter mit `wrongForms`, unklare Fälle nicht werten |
+| Satzende ohne Punkt falsch erkannt, weil das Kind ein Wort auslässt, einfügt oder das letzte Wort falsch schreibt | Prüfung zu früh oder zu spät | Ausrichtung auf Wortebene statt Wörter zählen; letztes Wort auch bei Schreibfehler erkennen (Ähnlichkeit); bei Unsicherheit kurz warten, eine Pause ohne Tippen beendet den Satz |
 | Aufwand für Korpus und Prüfung | Modus startet mit zu wenigen Sätzen | klein beginnen (2 bis 3 Kategorien, je 50 Sätze), dann ausbauen |
 | Stimmenqualität der Betriebssysteme schwankt | schlecht verständliche Diktate | Tempo einstellbar, Satz beliebig oft wiederholbar; vorproduzierte Audiodateien erst, wenn die Qualität nicht reicht |
-| Kind vergisst den Punkt am Satzende | keine Prüfung, Diktat hängt | Hinweis nach einer Pause, wenn der Satz vollständig wirkt |
