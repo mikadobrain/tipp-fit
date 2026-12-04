@@ -1,5 +1,7 @@
+import { useState } from 'preact/hooks';
 import type { AppFacade, ResultView, ThemeId } from '../../application';
 import { COMPANIONS } from '../companions';
+import { ShareDialog } from '../components/ShareDialog';
 import { Stars } from '../components/Stars';
 import { TempoBadge } from '../components/TempoBadge';
 
@@ -19,6 +21,8 @@ function praise(result: ResultView, theme: ThemeId): string {
 
 export function ResultScreen({ app, result, theme }: Props) {
   const accuracy = Math.round(result.accuracy * 100);
+  const [sharing, setSharing] = useState(false);
+  const name = app.store.get().profile?.name ?? '';
   return (
     <main class="screen result">
       <div class="card result-card" data-mood={result.stars === 0 ? 'oops' : 'cheer'}>
@@ -58,11 +62,13 @@ export function ResultScreen({ app, result, theme }: Props) {
         )}
         <div class="actions">
           <button onClick={() => app.retryLesson()}>Nochmal</button>
+          {result.stars > 0 && <button onClick={() => setSharing(true)}>Teilen</button>}
           <button class="primary" onClick={() => app.continueFromResult()}>
             {result.nextLessonIndex !== null ? 'Nächste Lektion' : 'Zur Karte'}
           </button>
         </div>
       </div>
+      {sharing && <ShareDialog app={app} profileName={name} onClose={() => setSharing(false)} />}
     </main>
   );
 }
