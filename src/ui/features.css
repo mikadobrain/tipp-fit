@@ -491,3 +491,68 @@ textarea {
   width: 1px;
   height: 1px;
 }
+
+/* Teilen */
+.overlay-card.share {
+  text-align: left;
+  max-width: 40rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+
+.overlay-card.share h3 {
+  margin: 1.1rem 0 0.4rem;
+}
+
+.share-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.6rem 0;
+}
+
+a.button-like {
+  display: inline-flex;
+  align-items: center;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-btn, 12px);
+  padding: 0.55em 1.1em;
+  background: var(--card);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a.button-like:hover {
+  border-color: var(--accent);
+}
+
+a.button-like:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.post-preview {
+  background: var(--accent-soft);
+  border-radius: 12px;
+  padding: 0.7rem 0.9rem;
+  margin: 0.4rem 0;
+}
+
+.qr.share-qr {
+  display: block;
+  width: min(18rem, 100%);
+  height: auto;
+  margin: 0.6rem auto;
+}
+
+.progress-card .qr.big {
+  width: 13rem;
+  height: 13rem;
+}
+
+@media print {
+  .progress-card .qr.big {
+    width: 6cm;
+    height: 6cm;
+  }
+}

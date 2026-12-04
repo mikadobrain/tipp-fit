@@ -792,6 +792,21 @@ Der Zaubercode packt den Kernfortschritt in 16 Zeichen, die ein Kind abschreiben
 - Textquellen nur als Metadaten; Option "Eigene Texte mitnehmen" legt die Segmente bei. Ohne Segmente wird eine Quelle auf dem neuen Gerät nicht angelegt.
 - Speichern und Einlesen im Elternbereich; Einlesen geht auch auf dem Profilbildschirm, damit ein neues Gerät kein leeres Profil braucht.
 
+**Ganzer Spielstand im Link** (`#s=...`)
+
+- Inhalt: Profil (ID, Name, Begleiter, Einstellungen), je Lektion Sterne, Bestwerte, Versuche und Wiederholungsplan, Spielstände, Tastenstatistik gerundet: je Taste Anschläge und Fehler logarithmisch, Fehlerquote über die Wurzel, Reaktionszeit logarithmisch; die 40 wichtigsten Buchstabenpaare (erst die schwachen, dann die meistgeübten), Fehlerarten, Trainingsserien. Es fallen weg: Verwechslungen, seltene Paare, Nachkommastellen.
+- Bitweise gepackt (`domain/codec/full-state.ts`), Base64 für Adressen, CRC-8. Die Statistik verweist auf die Zeichen des Layouts, nach Codepunkt sortiert; eine Prüfsumme dieser Liste steht im Link.
+- Länge: rund 430 Zeichen nach Welt 1, 610 nach Welt 3, 880 nach dem ganzen Kurs. Das passt in Mail, Messenger und QR-Code. Die Schwächen, die das Fit-Training daraus berechnet, bleiben fast gleich (Test: mindestens 6 der 8 größten).
+- Beim Öffnen fragt die App mit Name, Sternen und Stand nach. "Übernehmen" legt das Profil mit derselben ID an oder führt es mit dem vorhandenen zusammen: Sterne und Bestwerte mit dem Maximum, Profil und Statistik nach Zeitstempel. Danach entfernt `history.replaceState` den Code aus der Adresse.
+- Ein Formular mit POST aus der Mail geht nicht: Die Seite ist statisch und kann POST-Daten nicht lesen, und viele Mailprogramme blockieren Formulare. Der Teil hinter `#` geht nie an den Server.
+
+**Teilen**
+
+- Knopf "Teilen" auf der Karte und auf dem Ergebnis einer Lektion (ab einem Stern).
+- Erzählen: Text mit Sternen, Lektionen und Tempo-Tier, ohne Namen, mit Link zur Startseite. Wege: Teilen-Menü des Systems (Web Share API, wo vorhanden), Text kopieren, WhatsApp (`wa.me`), E-Mail (`mailto:`). Keine fremden Skripte.
+- Ganzen Spielstand schicken: "Für E-Mail kopieren" legt HTML mit einem Knopf und denselben Inhalt als Text in die Zwischenablage; eingefügt ins Mailprogramm bleibt der Knopf. Dazu "Per E-Mail" (`mailto:` mit Link), "Link kopieren", das Teilen-Menü und ein QR-Code.
+- Die Fortschrittskarte zeigt einen zweiten, größeren QR-Code mit dem ganzen Spielstand.
+
 **Merge-Regeln** (gleich für Code, Link, JSON und später Sync)
 
 | Daten | Regel |
@@ -1044,12 +1059,13 @@ Phase 1 ist bewusst klein: Sie beweist Engine, Kursaufbau und Architektur, bevor
 | 2 Kurs und adaptives Training | umgesetzt: Welten 3 bis 6, Tasten- und Paarstatistik mit Fehlerarten (IndexedDB), didaktischer Selektor, Fit-Training, Aufwärmen, Wiederholungsplan, Statistik-Seite, eigene Texte (Einfügen, TXT), Offline-Betrieb (PWA), Lizenzdatei im Build | `main` |
 | 2 Design | eingebunden: drei Welten mit Begleiter, Wahl als erster Schritt beim Anlegen, Stimmungen, Tempo-Abzeichen | `main`, Quelle Branch `design/themes-und-spiele` |
 | 3 Spielmodi | umgesetzt: Ballwechsel, Tier-Kapelle, Wettlauf mit Tempo je Spiel und Profil | `main` |
-| Enter und Spieltempo | umgesetzt: Enter-Lektion in Welt 3, Lektionen nach Rang, Spieltempo mit Start nach Lektionstempo, Schnellstart und wachsender Schrittweite | Branch enter-spieltempo |
+| Enter und Spieltempo | umgesetzt: Enter-Lektion in Welt 3, Lektionen nach Rang, Spieltempo mit Start nach Lektionstempo, Schnellstart und wachsender Schrittweite | `main` |
 | Live-Betrieb | Cloudflare Pages mit Git-Anbindung, Produktion aus `main` | tipp-fit.pages.dev |
 | Prüfpunkt Gerätewechsel, Safari | später | - |
-| 4 Eigene Textquellen und Sicherung | umgesetzt: PDF (pdf.js, erst bei Bedarf geladen), EPUB und Segmentierung im Import-Worker, Wiki-Links über die MediaWiki-API mit Allowlist in der CSP, TXT und Markdown, Fortschrittskarte mit QR-Code, JSON-Sicherung mit Merge (Elternbereich und Profilbildschirm) | Branch phase-4 |
+| 4 Eigene Textquellen und Sicherung | umgesetzt: PDF (pdf.js, erst bei Bedarf geladen), EPUB und Segmentierung im Import-Worker, Wiki-Links über die MediaWiki-API mit Allowlist in der CSP, TXT und Markdown, Fortschrittskarte mit QR-Code, JSON-Sicherung mit Merge (Elternbereich und Profilbildschirm) | `main` |
+| Teilen | umgesetzt: öffentlicher Post ohne Namen, ganzer Spielstand mit Statistik im Link (#s=, unter 1000 Zeichen), HTML für E-Mail über die Zwischenablage, QR-Code im Dialog und auf der Karte | Branch teilen |
 | Prüfpunkt Golden Files, Import ohne Ruckeln | bestanden (Dezember 2026): Beispiel-PDF und -EPUB ergeben exakt den erwarteten Text, Import läuft im Worker mit Zeitlimit | - |
-| 5 Ausbau | später; offen ist u.a., wie die Tastenstatistik in Code oder QR mitkommt | - |
+| 5 Ausbau | später | - |
 | Diktat- und Rechtschreibmodus | Idee, nicht eingeplant (Abschnitt 16) | - |
 
 ## 15. Risiken und offene Fragen
@@ -1091,43 +1107,40 @@ Idee für die Zeit nach dem Kurs (Stand Dezember 2026, nicht eingeplant): Wer al
 
 **Ablauf einer Diktatrunde**
 
-1. Die App wählt einen Satz passend zu Altersstufe und Schwächen und spielt ihn vor.
-2. Das Kind tippt frei, ohne sichtbaren Zieltext. Korrigieren mit Rücktaste ist erlaubt, Wiederholen und langsameres Tempo jederzeit.
-3. Mit Enter endet der Satz. Erst dann vergleicht die App wortweise und zeigt die Korrektur mit einem kurzen Merksatz, z.B. "dass: lässt sich nicht durch 'dieses' oder 'welches' ersetzen".
-4. Das Ergebnis fließt in die Rechtschreibstatistik.
+1. Die App wählt einen Text (ein oder mehrere Sätze) passend zu Altersstufe und Schwächen und liest den ersten Satz vor.
+2. Das Kind tippt frei, ohne sichtbaren Zieltext. Anders als in Lektionen blockiert ein Fehler nie: Jeder Anschlag wird angenommen, auch falsche, und es gibt während des Tippens keine Fehlermarkierung. Korrigieren mit Rücktaste ist erlaubt, Wiederholen und langsameres Tempo jederzeit.
+3. Geprüft wird nach jedem abgeschlossenen Satz. Abgeschlossen ist ein Satz, wenn ein Satzzeichen am Satzende getippt ist (Punkt, Ausrufezeichen oder Fragezeichen) oder wenn an einer Wortgrenze (Leerzeichen, Enter) das letzte Wort des Zielsatzes erreicht ist, auch ohne Satzzeichen. Die App prüft dazu an jeder Wortgrenze, ob sie dort ein Satzzeichen erwartet hätte. Ein fehlendes oder falsches Satzzeichen (z.B. Punkt statt Fragezeichen) zählt als Fehler der Kategorie Satzende.
+4. Die App vergleicht den Satz wortweise und zeigt die Korrektur mit einem kurzen Merksatz, z.B. "dass: lässt sich nicht durch 'dieses' oder 'welches' ersetzen". Danach liest sie den nächsten Satz vor.
+5. Das Ergebnis jedes Satzes fließt in die Rechtschreibstatistik.
+
+Damit ein Punkt immer ein Satzende ist, enthalten Diktatsätze keine Abkürzungen mit Punkt (z.B., usw.) und keine Ordnungszahlen.
 
 Der Diktatmodus läuft getrennt vom Tempotraining und ohne Zeitdruck. Beides zusammen erzeugt mehr Fehler und verfälscht beide Statistiken.
 
 **Audio**
 
-| Variante | Weg | Vorteil | Nachteil |
-| --- | --- | --- | --- |
-| Vorproduziert (Standard) | Audiodateien je Satz beim Build per TTS erzeugt, statisch auf Cloudflare Pages | klingt auf allen Geräten gleich, offline über PWA-Cache | Build-Schritt, Speicherplatz; CSP braucht `media-src 'self'` |
-| Browser-Sprachausgabe (Fallback) | Web Speech API (`speechSynthesis`) | kostet nichts, auch für Sätze ohne Datei | Qualität deutscher Stimmen je Betriebssystem sehr unterschiedlich |
-
-Der TTS-Dienst läuft nur beim Build, nie im Browser. Es gehen keine Daten an Server.
+Die App erzeugt das Audio immer zur Laufzeit über die Sprachausgabe des Betriebssystems (Web Speech API, `speechSynthesis`, deutsche Stimme, Tempo einstellbar). Es gibt keine vorproduzierten Audiodateien und keinen TTS-Dienst; es gehen keine Daten an Server. Die Qualität reicht für den Anfang, auch wenn sie je Betriebssystem schwankt. Bietet das Gerät keine deutsche Stimme an, zeigt die App einen Hinweis und den Modus nicht an.
 
 **Satzkorpus mit Rechtschreibkategorien**
 
 - Eigene Sätze, keine Schulbuchtexte (Rechte). Vorproduktion mit KI erlaubt, jeder Satz wird von Hand geprüft.
 - Jeder Satz trägt Altersstufe (Grundschule, Sek I), Kategorien und die Zielwörter, an denen geprüft wird.
-- Kategorien im ersten Wurf: `das/dass`, `s/ss/ß`, Groß- und Kleinschreibung, Dehnungs-h, `ie/i`, Doppelkonsonant, `seid/seit`, `wider/wieder`, `end-/ent-`. Kommasetzung später.
+- Kategorien im ersten Wurf: `das/dass`, `s/ss/ß`, Groß- und Kleinschreibung, Dehnungs-h, `ie/i`, Doppelkonsonant, `seid/seit`, `wider/wieder`, `end-/ent-`. Satzende (fehlendes oder falsches Satzzeichen) wird automatisch mitgeprüft. Kommasetzung später.
 - Bewertet wird nach aktueller Rechtschreibung. `daß` zählt als Fehler der Kategorie `das/dass`.
-- Ablage als statische JSON-Datei unter `content/`, wie der Kurs. Der eingebaute gemeinfreie Korpus aus Abschnitt 7 eignet sich nicht, weil ihm Kategorien und Audio fehlen.
+- Ablage als statische JSON-Datei unter `content/`, wie der Kurs. Der eingebaute gemeinfreie Korpus aus Abschnitt 7 eignet sich nicht, weil ihm Kategorien und Zielwörter fehlen.
 
 ```ts
 interface DictationSentence {
   id: string;                  // stabil, nie ändern
-  text: string;
+  text: string;                // ein Satz, endet mit . ! oder ?
   level: 'primary' | 'secondary';
   targets: Array<{ word: number; category: SpellingCategory; wrongForms: string[] }>;
-  audio?: string;              // Pfad zur Audiodatei
 }
 ```
 
 **Fehlererkennung**
 
-Die Tipp-Engine aus Abschnitt 6 vergleicht Anschlag für Anschlag gegen einen sichtbaren Zieltext. Im Diktat gibt es den nicht. Deshalb eine eigene, reine Funktion im Kern:
+Die Tipp-Engine aus Abschnitt 6 vergleicht Anschlag für Anschlag gegen einen sichtbaren Zieltext. Im Diktat gibt es den nicht. Der Diktatmodus nutzt die Engine deshalb nicht, auch nicht im Modus \`flow\`, sondern einen eigenen Eingabepuffer ohne Zieltext und eine eigene, reine Funktion im Kern:
 
 1. Eingabe und Zieltext wortweise ausrichten (Levenshtein auf Wortebene, dann Zeichenebene je Wortpaar).
 2. Jede Abweichung einordnen:
@@ -1154,6 +1167,6 @@ Die Tipp-Engine aus Abschnitt 6 vergleicht Anschlag für Anschlag gegen einen si
 | Risiko | Auswirkung | Gegenmaßnahme |
 | --- | --- | --- |
 | Tipp- und Rechtschreibfehler nicht sauber trennbar | falsche Schwächen, falsches Training | Zielwörter mit `wrongForms`, unklare Fälle nicht werten |
+| Satzende ohne Satzzeichen falsch erkannt, weil das Kind ein Wort auslässt, einfügt oder das letzte Wort falsch schreibt | Prüfung zu früh oder zu spät | Ausrichtung auf Wortebene statt Wörter zählen; letztes Wort auch bei Schreibfehler erkennen (Ähnlichkeit); bei Unsicherheit kurz warten, eine Pause ohne Tippen beendet den Satz |
 | Aufwand für Korpus und Prüfung | Modus startet mit zu wenigen Sätzen | klein beginnen (2 bis 3 Kategorien, je 50 Sätze), dann ausbauen |
-| Stimmenqualität der Browser-Sprachausgabe | schlecht verständliche Diktate | vorproduzierte Audiodateien als Standard |
-| Datenmenge der Audiodateien | langer Erstabruf, voller PWA-Cache | Opus mit niedriger Bitrate, Dateien erst beim Öffnen des Modus laden |
+| Stimmenqualität der Betriebssysteme schwankt | schlecht verständliche Diktate | Tempo einstellbar, Satz beliebig oft wiederholbar; vorproduzierte Audiodateien erst, wenn die Qualität nicht reicht |

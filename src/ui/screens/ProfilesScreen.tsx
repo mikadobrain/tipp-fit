@@ -5,6 +5,7 @@ import {
   type AppFacade,
   type AppState,
   type ImportResult,
+  type PendingFullView,
   type ThemeId,
 } from '../../application';
 import { AVATARS } from '../avatars';
@@ -84,7 +85,10 @@ function NewProfileForm({
 }
 
 export function ProfilesScreen({ app, state }: Props) {
-  const [creating, setCreating] = useState(state.profiles.length === 0 && !state.pendingCode);
+  const [wantsNew, setCreating] = useState(false);
+  // Ohne Profile gleich das Formular, außer ein Link bringt schon einen Spielstand mit.
+  const creating =
+    wantsNew || (state.profiles.length === 0 && !state.pendingCode && !state.pendingFull);
   const [codeInput, setCodeInput] = useState('');
   const [codeTarget, setCodeTarget] = useState<'new' | string>('new');
   const [error, setError] = useState<string | null>(null);
@@ -167,6 +171,8 @@ export function ProfilesScreen({ app, state }: Props) {
         </section>
       )}
 
+      {state.pendingFull && <PendingFull app={app} state={state} />}
+
       {state.pendingCode ? (
         <section class="card import">
           <h2>Im Link steckt ein Spielstand</h2>
@@ -228,6 +234,65 @@ export function ProfilesScreen({ app, state }: Props) {
         </p>
       )}
     </main>
+  );
+}
+
+const FULL_ERRORS: Record<NonNullable<PendingFullView['error']>, string> = {
+  characters: 'Der Link ist unvollständig. Vielleicht wurde er beim Kopieren abgeschnitten.',
+  checksum: 'Der Link ist beschädigt. Vielleicht wurde er beim Kopieren abgeschnitten.',
+  version: 'Dieser Link stammt aus einer neueren Version. Bitte die Seite neu laden.',
+  charset: 'Dieser Link passt nicht zu dieser Tastatur.',
+  broken: 'Der Link ist beschädigt.',
+};
+
+/** Ganzer Spielstand aus einem Link `#s=...`: Überblick und "Übernehmen". */
+function PendingFull({ app, state }: Props) {
+  const pending = state.pendingFull;
+  const [error, setError] = useState<string | null>(null);
+  if (!pending) return null;
+  if (!pending.summary) {
+    return (
+      <section class="card import">
+        <h2>Im Link steckt ein Spielstand</h2>
+        <p class="warn">{FULL_ERRORS[pending.error ?? 'broken']}</p>
+        <button class="link" onClick={() => app.dismissPendingFull()}>
+          Schließen
+        </button>
+      </section>
+    );
+  }
+  const s = pending.summary;
+  const same = state.profiles.some((p) => p.name === s.name);
+  return (
+    <section class="card import">
+      <h2>
+        Spielstand von {s.avatar} {s.name}
+      </h2>
+      <p>
+        {s.stars === 1 ? '1 Stern' : `${s.stars} Sterne`},{' '}
+        {s.lessons === 1 ? '1 Lektion' : `${s.lessons} Lektionen`} geschafft, mit Spieltempo und
+        Statistik. Stand {new Date(s.exportedAt).toLocaleDateString('de-DE')}.
+      </p>
+      {same && (
+        <p class="small muted">
+          Ist es dasselbe Profil wie hier, wird zusammengeführt. Es geht nichts verloren.
+        </p>
+      )}
+      {error && <p class="warn">{error}</p>}
+      <div class="actions">
+        <button onClick={() => app.dismissPendingFull()}>Nicht übernehmen</button>
+        <button
+          class="primary"
+          onClick={() =>
+            void app.importFullState().then((r) => {
+              if (!r.ok) setError(FULL_ERRORS[r.error]);
+            })
+          }
+        >
+          Übernehmen
+        </button>
+      </div>
+    </section>
   );
 }
 

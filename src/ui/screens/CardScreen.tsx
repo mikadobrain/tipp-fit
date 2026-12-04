@@ -1,45 +1,13 @@
-import { useEffect, useState } from 'preact/hooks';
 import { formatCode, type AppFacade } from '../../application';
-
-/** QR-Code als SVG aus der Modulmatrix; ein Pfad, damit der Druck scharf bleibt. */
-function QrCode({ modules, label }: { modules: boolean[][]; label: string }) {
-  const size = modules.length;
-  const quiet = 4;
-  let d = '';
-  modules.forEach((row, y) =>
-    row.forEach((dark, x) => {
-      if (dark) d += `M${x + quiet} ${y + quiet}h1v1h-1z`;
-    }),
-  );
-  return (
-    <svg
-      class="qr"
-      viewBox={`0 0 ${size + 2 * quiet} ${size + 2 * quiet}`}
-      role="img"
-      aria-label={label}
-      shape-rendering="crispEdges"
-    >
-      <rect width="100%" height="100%" fill="#fff" />
-      <path d={d} fill="#000" />
-    </svg>
-  );
-}
+import { QrCode } from '../components/QrCode';
 
 /** Druckbare Fortschrittskarte (Konzept, Abschnitt 9): Name, Sterne je Welt, Zaubercode, QR-Code. */
 export function CardScreen({ app }: { app: AppFacade }) {
   const card = app.progressCard();
-  const link = card ? `${window.location.origin}${window.location.pathname}#p=${card.code}` : '';
-  const [qr, setQr] = useState<boolean[][] | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    if (link) void app.qrMatrix(link).then((m) => alive && setQr(m));
-    return () => {
-      alive = false;
-    };
-  }, [link]);
-
   if (!card) return null;
+  const base = `${window.location.origin}${window.location.pathname}`;
+  const link = `${base}#p=${card.code}`;
+  const full = app.fullStateCode();
   const date = new Date(card.createdAt).toLocaleDateString('de-DE');
 
   return (
@@ -104,12 +72,25 @@ export function CardScreen({ app }: { app: AppFacade }) {
             </p>
             <p class="small muted link-text">{link}</p>
           </div>
-          {qr && <QrCode modules={qr} label={`QR-Code mit dem Spielstand von ${card.name}`} />}
+          <QrCode app={app} text={link} label={`QR-Code mit den Sternen von ${card.name}`} />
         </section>
-        <p class="small muted">
-          Der Code enthält nur die Sterne. Tastenstatistik und Spielstände nimmt die Sicherung im
-          Elternbereich mit.
-        </p>
+        {full && (
+          <section class="code-box full">
+            <div>
+              <h2>Alles mitnehmen</h2>
+              <p class="small">
+                Dieser QR-Code enthält den ganzen Spielstand: Sterne, Spieltempo und
+                Tastenstatistik. Scannen, und auf dem anderen Gerät geht es genau hier weiter.
+              </p>
+            </div>
+            <QrCode
+              app={app}
+              text={`${base}#s=${full}`}
+              label={`QR-Code mit dem ganzen Spielstand von ${card.name}`}
+              class="qr big"
+            />
+          </section>
+        )}
       </article>
     </main>
   );

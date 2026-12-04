@@ -10,6 +10,7 @@ import {
 import { COMPANIONS } from '../companions';
 import { MascotSay } from '../components/Mascot';
 import { SaveDialog } from '../components/SaveDialog';
+import { ShareDialog } from '../components/ShareDialog';
 import { ThemePicker } from '../components/ThemePicker';
 import { Stars } from '../components/Stars';
 
@@ -20,6 +21,7 @@ interface Props {
 
 export function MapScreen({ app, state }: Props) {
   const [saving, setSaving] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [picking, setPicking] = useState(false);
   const { profile, progress } = state;
   if (!profile || !progress) return null;
@@ -38,6 +40,7 @@ export function MapScreen({ app, state }: Props) {
         <div class="topbar-actions">
           <button onClick={() => setPicking(true)}>Begleiter</button>
           <button onClick={() => setSaving(true)}>Fortschritt sichern</button>
+          <button onClick={() => setSharing(true)}>Teilen</button>
         </div>
       </header>
 
@@ -114,6 +117,9 @@ export function MapScreen({ app, state }: Props) {
 
       {saving && (
         <SaveDialog app={app} profileName={profile.name} onClose={() => setSaving(false)} />
+      )}
+      {sharing && (
+        <ShareDialog app={app} profileName={profile.name} onClose={() => setSharing(false)} />
       )}
     </main>
   );
