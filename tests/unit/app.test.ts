@@ -18,6 +18,8 @@ import {
   type AppFacade,
 } from '../../src/application';
 import { decodeProgressCode } from '../../src/domain/codec/progress-code';
+import { gameStartTempo } from '../../src/domain/games/records';
+import { START_TEMPO } from '../../src/domain/games/tempo';
 import { course, layout, memoryStorage, sentences, stroke, words } from '../helpers';
 
 let dbCounter = 0;
@@ -224,9 +226,15 @@ describe('Anwendung', () => {
     app.startLesson(0);
     playLesson(app, 200);
     app.openGames();
+    // Starttempo kommt aus der Lektion (60 % davon), nicht von der Schnecke.
+    const lessonCpm = app.store.get().progress!.lessons[0]!.bestCpm;
+    const start = gameStartTempo(app.store.get().progress, 'rally');
+    expect(start).toBe(Math.min(240, Math.round((lessonCpm * 0.6) / 5) * 5));
+    expect(start).toBeGreaterThan(START_TEMPO);
     app.startGame('rally', 0);
     let game = app.store.get().game;
     expect(game?.kind).toBe('beat');
+    if (game?.kind === 'beat') expect(game.beat.startCpm).toBe(start);
 
     // Jedes Ziel genau im Takt treffen.
     let guard = 0;
@@ -245,8 +253,8 @@ describe('Anwendung', () => {
     const result = app.store.get().gameResult;
     expect(app.store.get().screen).toBe('game-result');
     expect(result?.hits).toBe(30);
-    expect(result?.nextCpm).toBe(40);
-    expect(app.store.get().progress?.games?.rally?.cpm).toBe(40);
+    expect(result?.nextCpm).toBeGreaterThan(start);
+    expect(app.store.get().progress?.games?.rally?.cpm).toBe(result?.nextCpm);
 
     app.startGame('race', 0);
     game = app.store.get().game;
@@ -261,7 +269,7 @@ describe('Anwendung', () => {
     const restarted = makeApp(storage);
     await restarted.init();
     await restarted.selectProfile(app.store.get().profile?.id ?? '');
-    expect(restarted.store.get().progress?.games?.rally?.best).toBe(40);
+    expect(restarted.store.get().progress?.games?.rally?.best).toBe(result?.best);
   });
 
   it('meldet Tippfehler im Zaubercode', async () => {

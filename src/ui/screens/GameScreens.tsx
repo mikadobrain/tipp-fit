@@ -3,11 +3,12 @@ import {
   allowedKeys,
   applauseOf,
   gameRecordOf,
+  gameStartTempo,
   GAME_IDS,
   GAME_RULES,
   GOOD_WINDOW,
   highestCompleted,
-  hitsToNextStep,
+  hitsToNextAnimal,
   isInWindow,
   locateChar,
   nextAnimal,
@@ -15,7 +16,7 @@ import {
   RACE_PROMOTE,
   SPEED_ANIMALS,
   speedAnimal,
-  stepsToNextAnimal,
+  stepTempo,
   travelOf,
   WINDOW_SHARE,
   type AppFacade,
@@ -69,7 +70,8 @@ export function GamesScreen({ app, state }: { app: AppFacade; state: AppState })
           <ul class="game-cards">
             {GAME_IDS.map((id) => {
               const record = gameRecordOf(state.progress, id);
-              const animal = speedAnimal(record.cpm);
+              const cpm = gameStartTempo(state.progress, id);
+              const animal = speedAnimal(cpm);
               return (
                 <li key={id}>
                   <button class="game-card" onClick={() => app.startGame(id, performance.now())}>
@@ -78,10 +80,8 @@ export function GamesScreen({ app, state }: { app: AppFacade; state: AppState })
                       <strong class="display">{GAME_TEXT[id].title}</strong>
                       <span>{GAME_TEXT[id].about}</span>
                       <small>
-                        Tempo: {animal.name}, {record.cpm} {GAME_TEXT[id].unit}
-                        {record.plays > 0 && record.best > record.cpm
-                          ? `, Bestwert ${record.best}`
-                          : ''}
+                        Tempo: {animal.name}, {cpm} {GAME_TEXT[id].unit}
+                        {record.plays > 0 && record.best > cpm ? `, Bestwert ${record.best}` : ''}
                       </small>
                     </span>
                   </button>
@@ -112,17 +112,16 @@ function TempoLadder({ cpm }: { cpm: number }) {
 }
 
 function beatNextText(beat: BeatGame): string {
-  const steps = stepsToNextAnimal(beat.cpm, beat.rules.step);
+  const hits = hitsToNextAnimal(beat);
   const next = nextAnimal(beat.cpm);
-  if (steps === null || !next) return 'Gepard! Schneller geht es kaum.';
-  const hits = (steps - 1) * beat.rules.series + hitsToNextStep(beat);
+  if (hits === null || !next) return 'Gepard! Schneller geht es kaum.';
   const unit = beat.game === 'band' ? 'Noten im Takt' : 'Treffer';
   return `Noch ${hits} ${unit} bis ${ANIMAL_DATIVE[next.id]}`;
 }
 
 function raceNextText(race: RaceGame): string {
   const now = speedAnimal(race.cpm);
-  const after = speedAnimal(race.cpm + GAME_RULES.race.step);
+  const after = speedAnimal(stepTempo(race.cpm, GAME_RULES.race.step, 1));
   const share = Math.round(RACE_PROMOTE * 100);
   return after.id !== now.id
     ? `Ab ${share} % im Windschatten wartet ${ANIMAL_NOMINATIVE[after.id]}`

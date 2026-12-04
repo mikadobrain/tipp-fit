@@ -1,5 +1,5 @@
 import { createEngine, reduce, type EngineState, type KeyStroke } from '../engine/engine';
-import { clampTempo, GAME_RULES } from './tempo';
+import { clampTempo, GAME_RULES, stepTempo } from './tempo';
 
 /**
  * Wettlauf: Das Tempo-Tier läuft im Zieltempo durch den Text, jeder richtige Buchstabe bringt
@@ -14,6 +14,8 @@ export const RACE_PROMOTE = 0.75;
 export const RACE_DROP = 0.35;
 /** Genauigkeit vor Tempo: schneller nur mit mindestens 90 % richtigen Anschlägen. */
 export const RACE_MIN_ACCURACY = 0.9;
+/** Wer klar schneller tippt als das Tier, läuft beim nächsten Mal mit so viel vom eigenen Tempo. */
+export const RACE_CATCH_UP = 0.9;
 const SAMPLE_MS = 25;
 
 export type Pace = 'in' | 'behind' | 'ahead';
@@ -116,9 +118,12 @@ export function raceSummary(state: RaceGame): RaceSummary {
   const { step } = GAME_RULES.race;
   const nextCpm =
     good >= RACE_PROMOTE && accuracy >= RACE_MIN_ACCURACY
-      ? clampTempo(state.cpm + step)
+      ? Math.max(
+          stepTempo(state.cpm, step, 1),
+          clampTempo(Math.round((cpm * RACE_CATCH_UP) / 5) * 5),
+        )
       : good < RACE_DROP
-        ? clampTempo(state.cpm - step)
+        ? stepTempo(state.cpm, step, -1)
         : state.cpm;
   return {
     inZone: share(inZone),

@@ -20,6 +20,7 @@ import {
   beatPress,
   beatTick,
   createBeatGame,
+  nextRoundCpm,
   type BeatGame,
   type BeatGameId,
 } from '../domain/games/beat';
@@ -31,7 +32,7 @@ import {
   type RaceGame,
   type RaceSummary,
 } from '../domain/games/race';
-import { gameRecordOf, recordGame } from '../domain/games/records';
+import { gameRecordOf, gameStartTempo, recordGame } from '../domain/games/records';
 import { GAME_RULES } from '../domain/games/tempo';
 import type { GameId } from '../domain/games/types';
 import type { KeyboardLayout } from '../domain/layout/types';
@@ -545,7 +546,7 @@ export function createApp(deps: AppDeps): AppFacade {
       result = {
         id: view.id,
         startCpm: beat.startCpm,
-        nextCpm: beat.cpm,
+        nextCpm: nextRoundCpm(beat),
         reachedCpm: beat.maxCpm,
         best: Math.max(before.best, beat.maxCpm),
         newBest: beat.maxCpm > before.best,
@@ -931,7 +932,7 @@ export function createApp(deps: AppDeps): AppFacade {
       const { profile, progress } = store.get();
       const lessonIndex = gameLessonIndex();
       if (!profile || !progress || lessonIndex === null) return;
-      const record = gameRecordOf(progress, id);
+      const cpm = gameStartTempo(progress, id);
       const rng = sfc32(deps.entropy.randomUint32());
       let view: GameView;
       if (id === 'race') {
@@ -943,7 +944,7 @@ export function createApp(deps: AppDeps): AppFacade {
         // Der Wettlauf läuft ohne Enter (Konzept, Abschnitt 11).
         const text = (plan[plan.length - 1]?.text ?? '').replaceAll('\n', ' ');
         if (text.length === 0) return;
-        view = { kind: 'race', id, lessonIndex, race: createRace(text, record.cpm) };
+        view = { kind: 'race', id, lessonIndex, race: createRace(text, cpm) };
       } else {
         const allowed = new Set(
           [...allowedKeys(course, lessonIndex)].filter((k) => k !== SHIFT_KEY && k !== ENTER),
@@ -951,7 +952,7 @@ export function createApp(deps: AppDeps): AppFacade {
         const weights = keyWeights(allowed, [], course.newKeyWeight, weaknessMap(keyStats));
         const chars = gameChars(weights, GAME_RULES[id].roundLength, rng);
         if (chars.length === 0) return;
-        view = { kind: 'beat', id, lessonIndex, beat: createBeatGame(id, chars, record.cpm, t) };
+        view = { kind: 'beat', id, lessonIndex, beat: createBeatGame(id, chars, cpm, t) };
       }
       store.update((s) => ({ ...s, screen: 'game', game: view, gameResult: null }));
     },

@@ -4,6 +4,8 @@ import {
   beatTick,
   createBeatGame,
   gradeOf,
+  hitsToNextAnimal,
+  nextRoundCpm,
   intervalOf,
   travelOf,
   WINDOW_SHARE,
@@ -11,8 +13,20 @@ import {
 } from '../../src/domain/games/beat';
 import { gameChars } from '../../src/domain/games/chars';
 import { createRace, raceStroke, raceSummary } from '../../src/domain/games/race';
-import { gameRecordOf, mergeGames, recordGame } from '../../src/domain/games/records';
-import { START_TEMPO, stepsToNextAnimal, TEMPO_MIN } from '../../src/domain/games/tempo';
+import {
+  gameRecordOf,
+  gameStartTempo,
+  mergeGames,
+  recordGame,
+} from '../../src/domain/games/records';
+import {
+  lessonTempo,
+  START_TEMPO,
+  startTempo,
+  stepFor,
+  stepsToNextAnimal,
+  TEMPO_MIN,
+} from '../../src/domain/games/tempo';
 import { sfc32 } from '../../src/domain/random/random';
 import { stroke } from '../helpers';
 
@@ -54,14 +68,36 @@ describe('Takt-Spiele', () => {
     expect(WINDOW_SHARE).toBeCloseTo(0.175);
   });
 
-  it('wird nach einer Serie im Fenster schneller', () => {
+  it('wird nach einer Serie im Fenster schneller, am Anfang mit Schnellstart', () => {
     const chars = Array.from({ length: 30 }, (_, i) => (i % 2 ? 'f' : 'j'));
     const end = play(createBeatGame('rally', chars, 60, 0), 0.05);
     expect(end.finished).toBe(true);
     expect(end.hits).toBe(30);
     expect(end.perfect).toBe(30);
-    expect(end.cpm).toBe(75); // drei Serien zu je 10
-    expect(end.maxCpm).toBe(75);
+    // Schnellstart: 4 Schritte nach je 3 Treffern (60, 65, 70, 75, 85), dann 3 Serien zu je 6.
+    expect(end.cpm).toBe(115);
+    expect(end.maxCpm).toBe(115);
+    // Sichere Runde: Die nächste startet einen Schritt schneller.
+    expect(nextRoundCpm(end)).toBe(125);
+  });
+
+  it('beendet den Schnellstart beim ersten Patzer', () => {
+    const chars = Array.from({ length: 12 }, (_, i) => (i % 2 ? 'f' : 'j'));
+    let s = play(createBeatGame('rally', chars, 40, 0), 0.05, 2);
+    expect(s.quickLeft).toBe(4);
+    // 40 bis 85 in 8 Schritten: dieser fast fertig, 3 weitere im Schnellstart, 4 normale.
+    expect(hitsToNextAnimal(s)).toBe(1 + 3 * 3 + 4 * 6);
+    const target = s.targets[s.next]!;
+    s = beatPress(
+      beatTick(s, target.due + 0.4 * target.interval - 1),
+      target.char,
+      target.due + 0.4 * target.interval,
+    );
+    expect(s.targets[2]!.result).toBe('late');
+    expect(s.quickLeft).toBe(0);
+    const end = play(s, 0.05);
+    expect(end.cpm).toBe(45); // 9 Treffer danach: eine Serie zu 6
+    expect(nextRoundCpm(end)).toBe(50); // 11 von 12 im Fenster: Bonus
   });
 
   it('nimmt nach drei verpassten Zielen das Tempo zurück und endet trotzdem', () => {
@@ -70,6 +106,7 @@ describe('Takt-Spiele', () => {
     expect(end.finished).toBe(true);
     expect(end.misses).toBe(4);
     expect(end.cpm).toBe(55);
+    expect(nextRoundCpm(end)).toBe(55);
   });
 
   it('zählt falsche Tasten, ohne das Ziel abzuschließen', () => {
@@ -112,6 +149,14 @@ describe('Takt-Spiele', () => {
     expect(stepsToNextAnimal(75, 5)).toBe(1);
     expect(stepsToNextAnimal(200, 5)).toBeNull();
   });
+
+  it('macht größere Schritte, je schneller es ist', () => {
+    expect(stepFor(25, 5)).toBe(5);
+    expect(stepFor(80, 5)).toBe(10);
+    expect(stepFor(150, 5)).toBe(15);
+    expect(stepFor(200, 5)).toBe(20);
+    expect(stepFor(40, 10)).toBe(10);
+  });
 });
 
 describe('Wettlauf', () => {
@@ -137,7 +182,8 @@ describe('Wettlauf', () => {
 
   it('schneller als das Tier zählt auch, aber nur mit Genauigkeit', () => {
     const text = 'fjf jfj fjj ffj jjf fjf jfj';
-    expect(raceSummary(runRace(text, 40, 120)).nextCpm).toBe(50);
+    // Klar schneller als das Tier: nächstes Mal mit 90 % des eigenen Tempos.
+    expect(raceSummary(runRace(text, 40, 120)).nextCpm).toBe(115);
     expect(raceSummary(runRace(text, 40, 120, 10)).nextCpm).toBe(40);
   });
 
@@ -170,6 +216,29 @@ describe('Spielstand im Fortschritt', () => {
     expect(
       gameRecordOf(recordGame(progress, 'band', { nextCpm: 1, reachedCpm: 1 }, 1), 'band').cpm,
     ).toBe(TEMPO_MIN);
+  });
+
+  it('startet nie weit unter dem Tempo aus den Lektionen', () => {
+    const lesson = (bestCpm: number, lastPlayedAt: number, stars = 2) => ({
+      lessonIndex: lastPlayedAt,
+      stars: stars as 0 | 1 | 2 | 3,
+      bestAccuracy: 1,
+      bestCpm,
+      attempts: 1,
+      lastPlayedAt,
+    });
+    expect(lessonTempo([])).toBeNull();
+    expect(lessonTempo([lesson(0, 1)])).toBeNull(); // per Zaubercode übernommen
+    expect(lessonTempo([lesson(60, 1), lesson(90, 2), lesson(80, 3), lesson(300, 0, 0)])).toBe(80);
+    // Nur die fünf zuletzt gespielten zählen.
+    const many = [10, 20, 100, 100, 100, 100, 100].map((cpm, i) => lesson(cpm, i));
+    expect(lessonTempo(many)).toBe(100);
+    expect(startTempo(25, null)).toBe(25);
+    expect(startTempo(25, 80)).toBe(50);
+    expect(startTempo(70, 80)).toBe(70);
+    const withLessons = { ...progress, lessons: { 0: lesson(100, 1), 1: lesson(80, 2) } };
+    expect(gameStartTempo(withLessons, 'rally')).toBe(55);
+    expect(gameStartTempo(progress, 'rally')).toBe(START_TEMPO);
   });
 
   it('führt Spielstände idempotent zusammen', () => {

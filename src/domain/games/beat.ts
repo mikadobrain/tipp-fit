@@ -1,4 +1,11 @@
-import { clampTempo, GAME_RULES, type GameRules } from './tempo';
+import {
+  clampTempo,
+  GAME_RULES,
+  ROUND_BONUS_SHARE,
+  stepsToNextAnimal,
+  stepTempo,
+  type GameRules,
+} from './tempo';
 
 /**
  * Takt-Spiele Ballwechsel und Tier-Kapelle: Ziele kommen in festem Abstand, jedes hat einen
@@ -52,6 +59,8 @@ export interface BeatGame {
   next: number;
   /** Treffer im Fenster in Folge seit dem letzten Tempo-Schritt. */
   series: number;
+  /** Schnellstart: Schritte mit kurzer Serie, die noch übrig sind; der erste Patzer beendet ihn. */
+  quickLeft: number;
   /** Treffer im Fenster in Folge (Beifall). */
   streak: number;
   missesInRow: number;
@@ -114,6 +123,7 @@ export function createBeatGame(
       targets: [],
       next: 0,
       series: 0,
+      quickLeft: GAME_RULES[game].quickSteps,
       streak: 0,
       missesInRow: 0,
       hits: 0,
@@ -140,17 +150,18 @@ function resolve(state: BeatGame, result: BeatResult, offset: number | null, t: 
   };
   const targets = state.targets.map((x, i) => (i === index ? resolved : x));
   const { rules } = state;
-  let { cpm, series, streak, missesInRow, hits, inWindow, perfect, misses } = state;
+  let { cpm, series, quickLeft, streak, missesInRow, hits, inWindow, perfect, misses } = state;
   let feedback: BeatFeedback = { kind: result, at: t };
 
   if (result === 'miss') {
     misses += 1;
     series = 0;
     streak = 0;
+    quickLeft = 0;
     missesInRow += 1;
     if (missesInRow >= rules.dropAfter) {
       missesInRow = 0;
-      const slower = clampTempo(cpm - rules.step);
+      const slower = stepTempo(cpm, rules.step, -1);
       if (slower < cpm) feedback = { kind: 'slower', at: t, cpm: slower };
       cpm = slower;
     }
@@ -162,15 +173,17 @@ function resolve(state: BeatGame, result: BeatResult, offset: number | null, t: 
       if (result === 'perfect') perfect += 1;
       series += 1;
       streak += 1;
-      if (series >= rules.series) {
+      if (series >= (quickLeft > 0 ? rules.quickSeries : rules.series)) {
         series = 0;
-        const faster = clampTempo(cpm + rules.step);
+        quickLeft = Math.max(0, quickLeft - 1);
+        const faster = stepTempo(cpm, rules.step, 1);
         if (faster > cpm) feedback = { kind: 'faster', at: t, cpm: faster };
         cpm = faster;
       }
     } else {
       series = 0;
       streak = 0;
+      quickLeft = 0;
     }
   }
 
@@ -182,6 +195,7 @@ function resolve(state: BeatGame, result: BeatResult, offset: number | null, t: 
     cpm,
     maxCpm: Math.max(state.maxCpm, cpm),
     series,
+    quickLeft,
     streak,
     missesInRow,
     hits,
@@ -233,7 +247,33 @@ export function applauseOf(state: BeatGame): 0 | 1 | 2 | 3 {
   return Math.min(3, Math.floor(state.streak / 4)) as 0 | 1 | 2 | 3;
 }
 
+/** Treffer in Folge, die gerade für einen Tempo-Schritt nötig sind. */
+export function seriesLength(state: BeatGame): number {
+  return state.quickLeft > 0 ? state.rules.quickSeries : state.rules.series;
+}
+
 /** Treffer bis zum nächsten Tempo-Schritt in dieser Serie. */
 export function hitsToNextStep(state: BeatGame): number {
-  return state.rules.series - state.series;
+  return seriesLength(state) - state.series;
+}
+
+/** Treffer bis zum nächsten Tempo-Tier, oder null beim Gepard. */
+export function hitsToNextAnimal(state: BeatGame): number | null {
+  const steps = stepsToNextAnimal(state.cpm, state.rules.step);
+  if (steps === null) return null;
+  let hits = hitsToNextStep(state);
+  for (let i = 1; i < steps; i++) {
+    hits += i < state.quickLeft ? state.rules.quickSeries : state.rules.series;
+  }
+  return hits;
+}
+
+/**
+ * Starttempo der nächsten Runde: das Tempo am Ende, nach einer sehr sicheren Runde
+ * (mindestens ROUND_BONUS_SHARE der Ziele im Fenster) einen Schritt schneller.
+ */
+export function nextRoundCpm(state: BeatGame): number {
+  const total = state.targets.length;
+  const sure = total > 0 && state.inWindow / total >= ROUND_BONUS_SHARE;
+  return sure ? stepTempo(state.cpm, state.rules.step, 1) : clampTempo(state.cpm);
 }

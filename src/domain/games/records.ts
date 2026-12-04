@@ -1,5 +1,5 @@
 import type { Progress } from '../progress/types';
-import { clampTempo, START_TEMPO } from './tempo';
+import { clampTempo, lessonTempo, START_TEMPO, startTempo } from './tempo';
 import type { GameId, GameRecord } from './types';
 
 /** Stand eines Spiels; neue Profile starten bei der Schnecke. */
@@ -7,6 +7,12 @@ export function gameRecordOf(progress: Progress | null, game: GameId): GameRecor
   return (
     progress?.games?.[game] ?? { cpm: START_TEMPO, best: START_TEMPO, plays: 0, lastPlayedAt: 0 }
   );
+}
+
+/** Tempo, mit dem die nächste Runde startet: gespeichertes Tempo, angehoben auf das Lektionstempo. */
+export function gameStartTempo(progress: Progress | null, game: GameId): number {
+  const record = gameRecordOf(progress, game);
+  return startTempo(record.cpm, lessonTempo(Object.values(progress?.lessons ?? {})));
 }
 
 /** Ergebnis einer Runde übernehmen: nächstes Starttempo und Bestwert. */
