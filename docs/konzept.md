@@ -1074,21 +1074,18 @@ Idee für die Zeit nach dem Kurs (Stand Dezember 2026, nicht eingeplant): Wer al
 
 **Ablauf einer Diktatrunde**
 
-1. Die App wählt einen Satz passend zu Altersstufe und Schwächen und spielt ihn vor.
+1. Die App wählt einen Text (ein oder mehrere Sätze) passend zu Altersstufe und Schwächen und liest den ersten Satz vor.
 2. Das Kind tippt frei, ohne sichtbaren Zieltext. Korrigieren mit Rücktaste ist erlaubt, Wiederholen und langsameres Tempo jederzeit.
-3. Mit Enter endet der Satz. Erst dann vergleicht die App wortweise und zeigt die Korrektur mit einem kurzen Merksatz, z.B. "dass: lässt sich nicht durch 'dieses' oder 'welches' ersetzen".
-4. Das Ergebnis fließt in die Rechtschreibstatistik.
+3. Geprüft wird nach jedem abgeschlossenen Satz, also sobald ein Punkt getippt ist. Die App vergleicht diesen Satz wortweise und zeigt die Korrektur mit einem kurzen Merksatz, z.B. "dass: lässt sich nicht durch 'dieses' oder 'welches' ersetzen". Danach liest sie den nächsten Satz vor.
+4. Das Ergebnis jedes Satzes fließt in die Rechtschreibstatistik.
+
+Damit ein Punkt immer ein Satzende ist, enthalten Diktatsätze keine Abkürzungen mit Punkt (z.B., usw.) und keine Ordnungszahlen.
 
 Der Diktatmodus läuft getrennt vom Tempotraining und ohne Zeitdruck. Beides zusammen erzeugt mehr Fehler und verfälscht beide Statistiken.
 
 **Audio**
 
-| Variante | Weg | Vorteil | Nachteil |
-| --- | --- | --- | --- |
-| Vorproduziert (Standard) | Audiodateien je Satz beim Build per TTS erzeugt, statisch auf Cloudflare Pages | klingt auf allen Geräten gleich, offline über PWA-Cache | Build-Schritt, Speicherplatz; CSP braucht `media-src 'self'` |
-| Browser-Sprachausgabe (Fallback) | Web Speech API (`speechSynthesis`) | kostet nichts, auch für Sätze ohne Datei | Qualität deutscher Stimmen je Betriebssystem sehr unterschiedlich |
-
-Der TTS-Dienst läuft nur beim Build, nie im Browser. Es gehen keine Daten an Server.
+Die App erzeugt das Audio immer zur Laufzeit über die Sprachausgabe des Betriebssystems (Web Speech API, `speechSynthesis`, deutsche Stimme, Tempo einstellbar). Es gibt keine vorproduzierten Audiodateien und keinen TTS-Dienst; es gehen keine Daten an Server. Die Qualität reicht für den Anfang, auch wenn sie je Betriebssystem schwankt. Bietet das Gerät keine deutsche Stimme an, zeigt die App einen Hinweis und den Modus nicht an.
 
 **Satzkorpus mit Rechtschreibkategorien**
 
@@ -1096,15 +1093,14 @@ Der TTS-Dienst läuft nur beim Build, nie im Browser. Es gehen keine Daten an Se
 - Jeder Satz trägt Altersstufe (Grundschule, Sek I), Kategorien und die Zielwörter, an denen geprüft wird.
 - Kategorien im ersten Wurf: `das/dass`, `s/ss/ß`, Groß- und Kleinschreibung, Dehnungs-h, `ie/i`, Doppelkonsonant, `seid/seit`, `wider/wieder`, `end-/ent-`. Kommasetzung später.
 - Bewertet wird nach aktueller Rechtschreibung. `daß` zählt als Fehler der Kategorie `das/dass`.
-- Ablage als statische JSON-Datei unter `content/`, wie der Kurs. Der eingebaute gemeinfreie Korpus aus Abschnitt 7 eignet sich nicht, weil ihm Kategorien und Audio fehlen.
+- Ablage als statische JSON-Datei unter `content/`, wie der Kurs. Der eingebaute gemeinfreie Korpus aus Abschnitt 7 eignet sich nicht, weil ihm Kategorien und Zielwörter fehlen.
 
 ```ts
 interface DictationSentence {
   id: string;                  // stabil, nie ändern
-  text: string;
+  text: string;                // ein Satz, endet mit Punkt
   level: 'primary' | 'secondary';
   targets: Array<{ word: number; category: SpellingCategory; wrongForms: string[] }>;
-  audio?: string;              // Pfad zur Audiodatei
 }
 ```
 
@@ -1138,5 +1134,5 @@ Die Tipp-Engine aus Abschnitt 6 vergleicht Anschlag für Anschlag gegen einen si
 | --- | --- | --- |
 | Tipp- und Rechtschreibfehler nicht sauber trennbar | falsche Schwächen, falsches Training | Zielwörter mit `wrongForms`, unklare Fälle nicht werten |
 | Aufwand für Korpus und Prüfung | Modus startet mit zu wenigen Sätzen | klein beginnen (2 bis 3 Kategorien, je 50 Sätze), dann ausbauen |
-| Stimmenqualität der Browser-Sprachausgabe | schlecht verständliche Diktate | vorproduzierte Audiodateien als Standard |
-| Datenmenge der Audiodateien | langer Erstabruf, voller PWA-Cache | Opus mit niedriger Bitrate, Dateien erst beim Öffnen des Modus laden |
+| Stimmenqualität der Betriebssysteme schwankt | schlecht verständliche Diktate | Tempo einstellbar, Satz beliebig oft wiederholbar; vorproduzierte Audiodateien erst, wenn die Qualität nicht reicht |
+| Kind vergisst den Punkt am Satzende | keine Prüfung, Diktat hängt | Hinweis nach einer Pause, wenn der Satz vollständig wirkt |
