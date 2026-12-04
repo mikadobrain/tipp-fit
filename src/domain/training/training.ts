@@ -1,7 +1,7 @@
 import type { Course } from '../course/types';
 import type { StrokeRecord } from '../engine/engine';
 import type { Exercise, ExerciseContext } from '../generation/generators';
-import { mixText, wordSentenceText } from '../generation/generators';
+import { mixText, placeReturns, returnModeFor, wordSentenceText } from '../generation/generators';
 import { lessonContext } from '../generation/lesson-plan';
 import type { KeyboardLayout } from '../layout/types';
 import { pick, randomInt, type RandomSource } from '../random/random';
@@ -173,7 +173,12 @@ export function buildTrainingPlan(input: TrainingPlanInput, rng: RandomSource): 
       sentences.length > 0
         ? sentences
         : wordSentenceText({ ...ctx, targets: targetMap(targets, 5), targetLength: 60 }, rng);
-    if (text.length > 0) exercises.push({ phase: 'sentences', text });
+    if (text.length > 0) {
+      exercises.push({
+        phase: 'sentences',
+        text: placeReturns(text, returnModeFor('sentences', ctx), rng),
+      });
+    }
   }
   exercises.push(measure('final'));
   return exercises;
@@ -200,7 +205,12 @@ export function buildFreePlan(
     phase: 'words',
     text: words.length > 0 ? words : mixText({ ...ctx, targetLength: 60 }, rng),
   });
-  if (sentences.length > 0) result.push({ phase: 'sentences', text: sentences });
+  if (sentences.length > 0) {
+    result.push({
+      phase: 'sentences',
+      text: placeReturns(sentences, returnModeFor('sentences', ctx), rng),
+    });
+  }
   return result;
 }
 

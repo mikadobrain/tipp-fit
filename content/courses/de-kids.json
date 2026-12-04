@@ -1,6 +1,6 @@
 {
   "id": "de-kids",
-  "version": 1,
+  "version": 2,
   "layoutId": "de-qwertz",
   "stars": [
     {
@@ -132,6 +132,12 @@
           "id": "w3-l2",
           "index": 13,
           "newKeys": [",", "-"],
+          "phases": ["intro", "drill", "mix", "words", "sentences", "test"]
+        },
+        {
+          "id": "w3-l3",
+          "index": 28,
+          "newKeys": ["\n"],
           "phases": ["intro", "drill", "mix", "words", "sentences", "test"]
         },
         {

@@ -72,6 +72,7 @@ export function MapScreen({ app, state }: Props) {
                 const stars = starsOf(progress, lesson.index);
                 const keys = lesson.newKeys
                   .filter((k) => k !== ' ')
+                  .map((k) => (k === '\n' ? '⏎' : k))
                   .join(' ')
                   .toUpperCase();
                 return (

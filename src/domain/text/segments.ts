@@ -17,7 +17,7 @@ export interface TextSegment {
   text: string;
   /** Position im Original, für den Modus "Buch abtippen". */
   order: number;
-  /** Früheste Lektion, ab der alle Zeichen bekannt sind. */
+  /** Rang der frühesten Lektion (Kursreihenfolge), ab der alle Zeichen bekannt sind. */
   minLesson: number;
   /** Dasselbe, wenn der Text kleingeschrieben wird (nur Wörter). */
   minLessonLower: number;
@@ -32,6 +32,7 @@ export interface TextSegment {
 /** Nicht tippbar: Zeichen, für die es (noch) keine Lektion gibt. */
 export const UNREACHABLE = 9999;
 
+/** Je Zeichen der Rang der Lektion, die es einführt (Kursreihenfolge, nicht Index). */
 export interface CharIndex {
   lessonOf: ReadonlyMap<string, number>;
   shiftLesson: number;
@@ -40,14 +41,35 @@ export interface CharIndex {
 
 export function buildCharIndex(course: Course): CharIndex {
   const lessonOf = new Map<string, number>();
-  let maxLesson = 0;
-  for (const { lesson } of allLessons(course)) {
-    maxLesson = Math.max(maxLesson, lesson.index);
+  let shiftLesson = UNREACHABLE;
+  const lessons = allLessons(course);
+  lessons.forEach(({ lesson }, rank) => {
+    if (lesson.index === course.shiftLessonIndex) shiftLesson = rank;
     for (const key of lesson.newKeys) {
-      if (key !== SHIFT_KEY && !lessonOf.has(key)) lessonOf.set(key, lesson.index);
+      if (key !== SHIFT_KEY && !lessonOf.has(key)) lessonOf.set(key, rank);
     }
-  }
-  return { lessonOf, shiftLesson: course.shiftLessonIndex, maxLesson };
+  });
+  return { lessonOf, shiftLesson, maxLesson: Math.max(0, lessons.length - 1) };
+}
+
+/**
+ * Bewertet ein gespeichertes Segment für den aktuellen Kurs neu. Eigene Texte liegen mit den
+ * Werten ihres Importzeitpunkts in IndexedDB; ändert sich die Kursreihenfolge, stimmen sie nicht mehr.
+ */
+export function rerateSegment(
+  segment: TextSegment,
+  index: CharIndex,
+  layout: KeyboardLayout,
+): TextSegment {
+  const minLesson = minLessonFor(index, segment.text);
+  const minLessonLower =
+    segment.kind === 'word' ? minLessonFor(index, segment.text.toLowerCase()) : minLesson;
+  const difficulty = difficultyOf(segment.text, layout, index);
+  return segment.minLesson === minLesson &&
+    segment.minLessonLower === minLessonLower &&
+    segment.difficulty === difficulty
+    ? segment
+    : { ...segment, minLesson, minLessonLower, difficulty };
 }
 
 function lessonOfChar(index: CharIndex, char: string): number {

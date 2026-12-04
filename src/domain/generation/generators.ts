@@ -24,6 +24,10 @@ export interface ExerciseContext {
   newShift: boolean;
   /** Großbuchstaben sind bereits erlaubt. */
   shift: boolean;
+  /** Die Enter-Taste ist in dieser Lektion neu. */
+  newEnter: boolean;
+  /** Enter ist bekannt; `placeReturns` setzt Zeilenumbrüche an Wort- und Satzgrenzen. */
+  enter: boolean;
   /** Gewicht je Zeichen (Konzept, Abschnitt 5). */
   weights: ReadonlyMap<string, number>;
   /** Ziele für den Selektor: Zeichen oder Paar -> gewünschte Anzahl. */
@@ -289,11 +293,91 @@ export function sentenceText(ctx: ExerciseContext, rng: RandomSource): string {
   return [real, built].filter(Boolean).join(' ');
 }
 
+/** Wo Enter in einen Text kommt. */
+export type ReturnMode =
+  | { kind: 'none' }
+  /** Jede Wortgrenze. */
+  | { kind: 'all' }
+  /** Ein Anteil der Wortgrenzen, mindestens `min` Stück, soweit vorhanden. */
+  | { kind: 'share'; share: number; min: number }
+  /**
+   * Nach Satzende (. ! ? :) mit dieser Wahrscheinlichkeit. Reicht das nicht für `min`, kommen
+   * Lücken nach einem Komma dazu, dann andere Wortgrenzen.
+   */
+  | { kind: 'sentences'; share: number; min?: number };
+
+/** Leerzeichen nach einem Satzende, auch hinter schließenden Anführungszeichen oder Klammern. */
+const SENTENCE_GAP = /[.!?:]["')]? /g;
+/** Enter in der Enter-Lektion: oft, aber nicht jede Lücke; in Sätzen jedes Satzende. */
+const NEW_ENTER_SHARE = 0.5;
+const NEW_ENTER_MIN = 6;
+/** Nach der Enter-Lektion: ab und zu ein Absatz nach einem Satz. */
+const KNOWN_ENTER_SHARE = 0.35;
+
 /**
- * Erzeugt den Text einer Phase. Fehlt Material, weicht der Generator aus:
+ * Ersetzt Leerzeichen zwischen zwei Einheiten durch Enter. Nie am Anfang oder Ende, nie in einem
+ * Wort, nie Enter und Leerzeichen hintereinander: Die Generatoren trennen Einheiten mit genau einem
+ * Leerzeichen, und nur dieses wird getauscht.
+ */
+export function placeReturns(text: string, mode: ReturnMode, rng: RandomSource): string {
+  if (mode.kind === 'none') return text;
+  const chars = [...text];
+  const gaps: number[] = [];
+  if (mode.kind === 'sentences') {
+    for (const m of text.matchAll(SENTENCE_GAP)) gaps.push(m.index + m[0].length - 1);
+  } else {
+    chars.forEach((c, i) => {
+      if (c === ' ' && i > 0 && i < chars.length - 1) gaps.push(i);
+    });
+  }
+  const chosen = new Set<number>();
+  if (mode.kind === 'all') gaps.forEach((g) => chosen.add(g));
+  else for (const g of gaps) if (rng.next() < mode.share) chosen.add(g);
+  const min = mode.kind === 'all' ? 0 : (mode.min ?? 0);
+  if (chosen.size < min) {
+    const spaces = chars.flatMap((c, i) => (c === ' ' && i > 0 && i < chars.length - 1 ? [i] : []));
+    const afterComma = spaces.filter((i) => chars[i - 1] === ',');
+    for (const pool of [gaps, afterComma, spaces]) {
+      const rest = pool.filter((g) => !chosen.has(g));
+      while (chosen.size < min && rest.length > 0) {
+        const [g] = rest.splice(randomInt(rng, 0, rest.length - 1), 1);
+        chosen.add(g as number);
+      }
+    }
+  }
+  for (const g of chosen) chars[g] = '\n';
+  return chars.join('');
+}
+
+export function returnModeFor(
+  phase: Phase,
+  ctx: Pick<ExerciseContext, 'enter' | 'newEnter' | 'shift'>,
+): ReturnMode {
+  if (!ctx.enter) return { kind: 'none' };
+  const sentenceLike = phase === 'sentences' || phase === 'test';
+  if (ctx.newEnter) {
+    if (phase === 'intro' || phase === 'drill') return { kind: 'all' };
+    if (sentenceLike && ctx.shift) return { kind: 'sentences', share: 1, min: 2 };
+    return { kind: 'share', share: NEW_ENTER_SHARE, min: NEW_ENTER_MIN };
+  }
+  return sentenceLike ? { kind: 'sentences', share: KNOWN_ENTER_SHARE } : { kind: 'none' };
+}
+
+/**
+ * Erzeugt den Text einer Phase; ist Enter bekannt, kommt es an Wort- oder Satzgrenzen dazu.
+ * Fehlt Material, weicht der Generator aus:
  * Sätze -> Wortsätze -> Wörter -> Kunstwörter -> Mischübung (Konzept, Abschnitt 4).
  */
 export function generate(phase: LessonPhase, ctx: ExerciseContext, rng: RandomSource): Exercise {
+  const exercise = generateText(phase, ctx, rng);
+  if (!ctx.enter) return exercise;
+  return {
+    ...exercise,
+    text: placeReturns(exercise.text, returnModeFor(exercise.phase, ctx), rng),
+  };
+}
+
+function generateText(phase: LessonPhase, ctx: ExerciseContext, rng: RandomSource): Exercise {
   switch (phase) {
     case 'intro':
       return { phase, text: introText(ctx) };
@@ -306,10 +390,12 @@ export function generate(phase: LessonPhase, ctx: ExerciseContext, rng: RandomSo
         ? { phase, text: pseudoText(ctx, rng) }
         : { phase: 'mix', text: mixText(ctx, rng) };
     case 'words':
-      return canMakeWords(ctx) ? { phase, text: wordText(ctx, rng) } : generate('pseudo', ctx, rng);
+      return canMakeWords(ctx)
+        ? { phase, text: wordText(ctx, rng) }
+        : generateText('pseudo', ctx, rng);
     case 'sentences': {
       if (!ctx.shift || (!canMakeSentences(ctx) && !canMakeWords(ctx))) {
-        return generate('words', ctx, rng);
+        return generateText('words', ctx, rng);
       }
       return { phase, text: sentenceText(ctx, rng) };
     }

@@ -178,7 +178,8 @@ export function selectUnits(req: SelectionRequest, rng: RandomSource): string[] 
 export function eligibleCandidates(
   segments: readonly TextSegment[],
   kind: TextSegment['kind'],
-  lessonIndex: number,
+  /** Rang der Lektion in der Kursreihenfolge (siehe `lessonRank`). */
+  rank: number,
   withShift: boolean,
   lengthBand: { min: number; max: number },
 ): Candidate[] {
@@ -186,7 +187,7 @@ export function eligibleCandidates(
   for (const s of segments) {
     if (s.kind !== kind) continue;
     const reachable = withShift ? s.minLesson : s.minLessonLower;
-    if (reachable > lessonIndex) continue;
+    if (reachable > rank) continue;
     const text = withShift ? s.text : s.text.toLowerCase();
     const letters = kind === 'word' ? text.length : 0;
     if (kind === 'word' && (letters < lengthBand.min || letters > lengthBand.max)) continue;
