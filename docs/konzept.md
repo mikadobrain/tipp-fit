@@ -1033,6 +1033,7 @@ Phase 1 ist bewusst klein: Sie beweist Engine, Kursaufbau und Architektur, bevor
 | Live-Betrieb | Cloudflare Pages mit Git-Anbindung, Produktion aus `main` | tipp-fit.pages.dev |
 | Prüfpunkt Gerätewechsel, Safari | später | - |
 | 4 und 5 | später | - |
+| Diktat- und Rechtschreibmodus | Idee, nicht eingeplant (Abschnitt 16) | - |
 
 ## 15. Risiken und offene Fragen
 
@@ -1066,3 +1067,76 @@ Die größten Risiken liegen bei Weblinks (CORS), beim Speicherverlust auf dem i
 
 - [WebKit-Blog: Full Third-Party Cookie Blocking and More](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/) (Sieben-Tage-Regel, Ausnahme für Home-Bildschirm-Apps)
 - [MediaWiki: API:Cross-site requests](https://www.mediawiki.org/wiki/API:Cross-site_requests) (anonyme CORS-Abrufe mit `origin=*`)
+
+## 16. Ausblick: Diktat- und Rechtschreibmodus
+
+Idee für die Zeit nach dem Kurs (Stand Dezember 2026, nicht eingeplant): Wer alle Tasten kann, trainiert Tempo und Präzision im Diktat. Die App liest Sätze vor, das Kind tippt sie ohne Vorlage, und die App trainiert gezielt die persönlichen Rechtschreibschwächen. Alles bleibt im Frontend; die Architektur aus Abschnitt 2 trägt das ohne Umbau des Kerns.
+
+**Ablauf einer Diktatrunde**
+
+1. Die App wählt einen Satz passend zu Altersstufe und Schwächen und spielt ihn vor.
+2. Das Kind tippt frei, ohne sichtbaren Zieltext. Korrigieren mit Rücktaste ist erlaubt, Wiederholen und langsameres Tempo jederzeit.
+3. Mit Enter endet der Satz. Erst dann vergleicht die App wortweise und zeigt die Korrektur mit einem kurzen Merksatz, z.B. "dass: lässt sich nicht durch 'dieses' oder 'welches' ersetzen".
+4. Das Ergebnis fließt in die Rechtschreibstatistik.
+
+Der Diktatmodus läuft getrennt vom Tempotraining und ohne Zeitdruck. Beides zusammen erzeugt mehr Fehler und verfälscht beide Statistiken.
+
+**Audio**
+
+| Variante | Weg | Vorteil | Nachteil |
+| --- | --- | --- | --- |
+| Vorproduziert (Standard) | Audiodateien je Satz beim Build per TTS erzeugt, statisch auf Cloudflare Pages | klingt auf allen Geräten gleich, offline über PWA-Cache | Build-Schritt, Speicherplatz; CSP braucht `media-src 'self'` |
+| Browser-Sprachausgabe (Fallback) | Web Speech API (`speechSynthesis`) | kostet nichts, auch für Sätze ohne Datei | Qualität deutscher Stimmen je Betriebssystem sehr unterschiedlich |
+
+Der TTS-Dienst läuft nur beim Build, nie im Browser. Es gehen keine Daten an Server.
+
+**Satzkorpus mit Rechtschreibkategorien**
+
+- Eigene Sätze, keine Schulbuchtexte (Rechte). Vorproduktion mit KI erlaubt, jeder Satz wird von Hand geprüft.
+- Jeder Satz trägt Altersstufe (Grundschule, Sek I), Kategorien und die Zielwörter, an denen geprüft wird.
+- Kategorien im ersten Wurf: `das/dass`, `s/ss/ß`, Groß- und Kleinschreibung, Dehnungs-h, `ie/i`, Doppelkonsonant, `seid/seit`, `wider/wieder`, `end-/ent-`. Kommasetzung später.
+- Bewertet wird nach aktueller Rechtschreibung. `daß` zählt als Fehler der Kategorie `das/dass`.
+- Ablage als statische JSON-Datei unter `content/`, wie der Kurs. Der eingebaute gemeinfreie Korpus aus Abschnitt 7 eignet sich nicht, weil ihm Kategorien und Audio fehlen.
+
+```ts
+interface DictationSentence {
+  id: string;                  // stabil, nie ändern
+  text: string;
+  level: 'primary' | 'secondary';
+  targets: Array<{ word: number; category: SpellingCategory; wrongForms: string[] }>;
+  audio?: string;              // Pfad zur Audiodatei
+}
+```
+
+**Fehlererkennung**
+
+Die Tipp-Engine aus Abschnitt 6 vergleicht Anschlag für Anschlag gegen einen sichtbaren Zieltext. Im Diktat gibt es den nicht. Deshalb eine eigene, reine Funktion im Kern:
+
+1. Eingabe und Zieltext wortweise ausrichten (Levenshtein auf Wortebene, dann Zeichenebene je Wortpaar).
+2. Jede Abweichung einordnen:
+   - Treffer in `wrongForms` eines Zielworts oder bekanntes Muster der Kategorie (`Strase` für `Straße`) → Rechtschreibfehler
+   - Muster aus `classifyError` (Nachbartaste, Vertauscher, Spiegel, gleicher Finger) → Tippfehler, fließt in die Tastenstatistik
+   - unklar → nur anzeigen, nicht werten
+3. Diese Trennung ist Pflicht. Ohne sie wird die Schwächenstatistik unbrauchbar.
+
+**Persönliche Schwächen**
+
+- Neue Statistik `SpellingStats` je Profil: Treffer und Fehler je Kategorie und je Zielwort, mit `updatedAt` und Merge-Regeln wie in Abschnitt 9.
+- Neuer Port `SpellingStatsRepository`, Adapter in IndexedDB.
+- Auswahl gewichtet nach Schwäche: schwache Kategorien öfter, sichere seltener, aber nie ganz weg (Wiederholungsplan wie in Abschnitt 5).
+- Ohne Backend hängt die Statistik am Gerät. Zaubercode und JSON-Export bekommen später einen Abschnitt dafür.
+
+**Was der Code heute schon dafür beachtet**
+
+- Zieltext-Quelle bleibt austauschbar: Lektion, Fit-Training oder später Diktat liefern Text an dieselbe Oberfläche.
+- Eingabevergleich und Statistik bleiben eigene Module im Kern, nicht in der Engine oder UI.
+- Statistik wird nach Merkmalen geführt (heute Tasten und Paare), damit Rechtschreibkategorien als weitere Merkmale dazukommen.
+
+**Risiken**
+
+| Risiko | Auswirkung | Gegenmaßnahme |
+| --- | --- | --- |
+| Tipp- und Rechtschreibfehler nicht sauber trennbar | falsche Schwächen, falsches Training | Zielwörter mit `wrongForms`, unklare Fälle nicht werten |
+| Aufwand für Korpus und Prüfung | Modus startet mit zu wenigen Sätzen | klein beginnen (2 bis 3 Kategorien, je 50 Sätze), dann ausbauen |
+| Stimmenqualität der Browser-Sprachausgabe | schlecht verständliche Diktate | vorproduzierte Audiodateien als Standard |
+| Datenmenge der Audiodateien | langer Erstabruf, voller PWA-Cache | Opus mit niedriger Bitrate, Dateien erst beim Öffnen des Modus laden |
