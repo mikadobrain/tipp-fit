@@ -43,6 +43,11 @@ Phase 4 (eigene Textquellen und Sicherung):
 - EPUB und Segmentierung im Import-Worker, PDF über pdf.js (erst bei Bedarf geladen); Zeitlimit und Abbruch
 - JSON-Sicherung aller Profile mit Statistik, auf Wunsch mit Texten; Einlesen mit Merge auch auf dem Profilbildschirm
 - druckbare Fortschrittskarte mit Zaubercode und QR-Code
+
+Teilen:
+
+- öffentlicher Post ohne Namen (Sterne, Lektionen, Tempo) mit Link zur Startseite: Teilen-Menü, Kopieren, WhatsApp, E-Mail
+- ganzer Spielstand mit Statistik als Link `#s=...` (unter 1000 Zeichen, `src/domain/codec/full-state.ts`): HTML für E-Mail über die Zwischenablage, `mailto:`, QR-Code; Übernehmen legt das Profil an oder führt zusammen
 - Golden Files für den Import in `tests/fixtures` (neu erzeugen mit `python3 scripts/make-fixtures.py`)
 
 Live: <https://tipp-fit.pages.dev> (Cloudflare Pages, baut jeden Push auf `main`).

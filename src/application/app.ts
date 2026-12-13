@@ -107,6 +107,12 @@ import type {
 import type { ImportFormat } from '../domain/text/document';
 import { createBackups, type BackupFile, type BackupImportResult } from './backup';
 import { createLibrary, type TextImportResult } from './library';
+import {
+  createLinkTransfer,
+  publicPost,
+  type FullImportResult,
+  type PendingFullView,
+} from './share';
 import { createStore, type Store } from './store';
 
 /** Erwachsene bekommen ein höheres Zieltempo (Konzept, Abschnitt 4). */
@@ -137,6 +143,8 @@ export interface AppDeps {
   segmenter?: TextSegmenter;
   /** QR-Code für die Fortschrittskarte. */
   qr?: QrEncoder;
+  /** Ganzer Spielstand aus dem Link (`#s=...`), falls vorhanden. */
+  initialFullCode?: string | null;
 }
 
 export type Screen =
@@ -251,6 +259,8 @@ export interface AppState {
   gameResult: GameResultView | null;
   sources: TextSource[];
   pendingCode: string | null;
+  /** Ganzer Spielstand aus einem Link, wartet auf "Übernehmen". */
+  pendingFull: PendingFullView | null;
   notice: string | null;
 }
 
@@ -259,6 +269,7 @@ export type ImportTarget =
 export type ImportResult = { ok: true } | { ok: false; error: DecodeError };
 export type { TextImportResult } from './library';
 export type { BackupFile, BackupImportResult } from './backup';
+export type { FullImportResult, PendingFullView } from './share';
 
 /** Druckbare Fortschrittskarte (Konzept, Abschnitt 9). */
 export interface ProgressCardView {
@@ -323,6 +334,13 @@ export interface AppFacade {
   openCard(): void;
   /** QR-Code als Modulmatrix; null, wenn kein QR-Adapter verdrahtet ist. */
   qrMatrix(text: string): Promise<boolean[][] | null>;
+  /** Text zum öffentlichen Teilen (ohne Namen, ohne Spielstand); null ohne Profil. */
+  publicPost(): string | null;
+  /** Ganzer Spielstand des aktiven Profils für den Link `#s=...`. */
+  fullStateCode(): string | null;
+  /** Übernimmt den Spielstand aus dem Link, der beim Öffnen mitkam. */
+  importFullState(): Promise<FullImportResult>;
+  dismissPendingFull(): void;
   toggleSource(id: Id): Promise<void>;
   removeSource(id: Id): Promise<void>;
   progressCode(): string | null;
@@ -347,6 +365,7 @@ export function createApp(deps: AppDeps): AppFacade {
     gameResult: null,
     sources: [],
     pendingCode: deps.initialCode,
+    pendingFull: null,
     notice: null,
   });
   let persistenceRequested = false;
@@ -717,6 +736,20 @@ export function createApp(deps: AppDeps): AppFacade {
     },
   });
   const backups = createBackups(deps, now);
+  const transfer = createLinkTransfer({
+    course,
+    layout,
+    profiles: deps.profiles,
+    progress: deps.progress,
+    stats: deps.stats,
+    deviceId: deps.deviceId,
+    meta,
+    emptyProgress,
+  });
+  if (deps.initialFullCode) {
+    const pendingFull = transfer.preview(deps.initialFullCode);
+    store.update((s) => ({ ...s, pendingFull }));
+  }
 
   const facade: AppFacade = {
     store,
@@ -1149,6 +1182,34 @@ export function createApp(deps: AppDeps): AppFacade {
 
     dismissPendingCode() {
       store.update((s) => ({ ...s, pendingCode: null }));
+    },
+
+    publicPost() {
+      const { progress } = store.get();
+      return progress ? publicPost(course, progress) : null;
+    },
+
+    fullStateCode() {
+      const { profile, progress } = store.get();
+      if (!profile || !progress) return null;
+      return transfer.code(profile, progress, keyStats, now());
+    },
+
+    async importFullState() {
+      const pending = store.get().pendingFull;
+      if (!pending) return { ok: false, error: 'broken' };
+      const result = await transfer.importCode(pending.code);
+      if (!result.ok) return result;
+      store.update((s) => ({ ...s, pendingFull: null }));
+      const profiles = await refreshProfiles();
+      const profile = profiles.find((p) => p.id === result.profileId);
+      if (profile) await activate(profile);
+      requestPersistence();
+      return { ok: true, merged: result.merged };
+    },
+
+    dismissPendingFull() {
+      store.update((s) => ({ ...s, pendingFull: null }));
     },
 
     dismissNotice() {

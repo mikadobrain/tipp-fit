@@ -33,12 +33,17 @@ export interface Wiring {
   keyInput: KeyInput;
 }
 
-/** Liest einen Zaubercode aus `#p=...` und entfernt ihn aus der Adresszeile. */
-function takeCodeFromHash(): string | null {
-  const match = /^#p=([0-9A-Za-z-]+)$/.exec(window.location.hash);
-  if (!match) return null;
+/**
+ * Liest einen Spielstand aus der Adresse und entfernt ihn aus der Adresszeile:
+ * `#p=...` Zaubercode (nur Sterne), `#s=...` ganzer Spielstand mit Statistik.
+ * Der Teil nach `#` geht nie an den Server.
+ */
+function takeLinkFromHash(): { code: string | null; full: string | null } {
+  const stars = /^#p=([0-9A-Za-z-]+)$/.exec(window.location.hash);
+  const full = /^#s=([0-9A-Za-z_-]+)$/.exec(window.location.hash);
+  if (!stars && !full) return { code: null, full: null };
   history.replaceState(null, '', window.location.pathname + window.location.search);
-  return match[1] ?? null;
+  return { code: stars?.[1] ?? null, full: full?.[1] ?? null };
 }
 
 /** pdf.js und sein Worker laden erst beim ersten PDF (Konzept, Abschnitt 3: Bundle-Strategie). */
@@ -56,6 +61,7 @@ export function bootstrap(): Wiring {
   const errors = validateCourse(course);
   if (errors.length > 0) console.error('Kursdatei fehlerhaft:', errors);
 
+  const link = takeLinkFromHash();
   const storage = window.localStorage;
   const db = openTippFitDb();
   const importWorker = createWorkerBridge(
@@ -77,7 +83,8 @@ export function bootstrap(): Wiring {
     entropy: browserEntropy,
     persistence: browserPersistence,
     deviceId: loadOrCreateDeviceId(storage, () => browserEntropy.randomUint32()),
-    initialCode: takeCodeFromHash(),
+    initialCode: link.code,
+    initialFullCode: link.full,
     extractors: {
       txt: createPlainTextExtractor('txt'),
       md: createPlainTextExtractor('md'),
